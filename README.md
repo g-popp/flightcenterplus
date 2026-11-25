@@ -16,6 +16,14 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
+### Online-Demo (GitHub Pages)
+
+Jeder Push auf den Demo-Branch baut über `.github/workflows/deploy-pages.yml` einen statischen Export
+(`GITHUB_PAGES=true`, Basis-Pfad `/flightcenterplus`) und veröffentlicht ihn unter
+`https://g-popp.github.io/flightcenterplus/`. Einmalig nötig: *Settings → Pages → Source: GitHub Actions*.
+
+Lokal testen: `GITHUB_PAGES=true PAGES_BASE_PATH=/flightcenterplus npx next build` erzeugt den Ordner `out/`.
+
 Auf der Startseite einfach auf **Anmelden** tippen; die Zugangsdaten sind vorausgefüllt.
 Unter *Mein Profil → Demo-Daten zurücksetzen* lässt sich der Ausgangszustand wiederherstellen.
 
