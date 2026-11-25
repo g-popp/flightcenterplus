@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { DemoState, Defect, Flight, Reservation, Transaction } from "./types";
-import { createSeed, ORG, STATE_VERSION } from "./seed";
-import { isoDate } from "./format";
+import { createSeed, STATE_VERSION } from "./seed";
+import { isoDate, isoDateTime } from "./format";
+import { costBreakdown } from "./pricing";
 
 const STORAGE_KEY = "fcp-demo-state";
 
@@ -11,6 +12,7 @@ interface DemoActions {
   addReservation: (r: Omit<Reservation, "id">) => Reservation;
   updateReservation: (id: string, r: Partial<Reservation>) => void;
   cancelReservation: (id: string) => void;
+  endReservation: (id: string) => void;
   addFlight: (f: Omit<Flight, "id" | "cost">) => Flight;
   reportDefect: (d: Omit<Defect, "id" | "date" | "status">) => void;
   setDefectStatus: (id: string, status: Defect["status"]) => void;
@@ -28,12 +30,8 @@ const DemoContext = createContext<DemoContextValue | null>(null);
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-export function flightCost(f: Pick<Flight, "aircraftId" | "hobbsStart" | "hobbsEnd" | "minutes" | "role">, state: DemoState) {
-  const ac = state.aircraft.find((a) => a.id === f.aircraftId);
-  if (!ac) return 0;
-  const hobbs = Math.max(0, f.hobbsEnd - f.hobbsStart);
-  const fi = f.role === "Dual" ? (f.minutes / 60) * ORG.instructorRate : 0;
-  return Math.round((hobbs * ac.pricePerHour + fi) * 100) / 100;
+export function flightCost(f: Pick<Flight, "aircraftId" | "hobbsStart" | "hobbsEnd" | "minutes" | "role" | "landings" | "type">, state: DemoState) {
+  return costBreakdown(f, state.aircraft.find((a) => a.id === f.aircraftId)).total;
 }
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
@@ -79,6 +77,11 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       cancelReservation(id) {
         update((s) => ({ ...s, reservations: s.reservations.filter((x) => x.id !== id) }));
       },
+      endReservation(id) {
+        const now = new Date();
+        now.setMinutes(Math.ceil(now.getMinutes() / 15) * 15, 0, 0);
+        update((s) => ({ ...s, reservations: s.reservations.map((x) => (x.id === id ? { ...x, end: isoDateTime(now) } : x)) }));
+      },
       addFlight(f) {
         let created: Flight = { ...f, id: uid(), cost: 0 };
         update((s) => {
@@ -86,14 +89,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           const tx: Transaction = {
             id: `t-${created.id}`,
             date: f.date,
-            text: `Flug ${f.aircraftId} · ${f.from} → ${f.to}`,
-            detail: `${(f.hobbsEnd - f.hobbsStart).toFixed(1)} h Zähler${f.role === "Dual" ? " + Fluglehrer" : ""}`,
+            account: "Personenkonto",
+            text: "Flugabrechnung (vorläufig)",
+            detail: `${f.aircraftId} · ${f.from} → ${f.to}`,
             amount: -created.cost,
-            kind: f.role === "Dual" ? "schulung" : "flug",
+            kind: "flug",
           };
           return {
             ...s,
             flights: [created, ...s.flights].sort((a, b) => b.date.localeCompare(a.date) || b.offBlock.localeCompare(a.offBlock)),
+            reservations: s.reservations,
             transactions: [tx, ...s.transactions],
             aircraft: s.aircraft.map((a) => (a.id === f.aircraftId ? { ...a, hobbs: Math.max(a.hobbs, f.hobbsEnd) } : a)),
           };
@@ -127,7 +132,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         update((s) => ({
           ...s,
           transactions: [
-            { id: uid(), date: isoDate(new Date()), text: "Einzahlung SEPA-Lastschrift", detail: "Wird in 1–2 Werktagen eingezogen", amount, kind: "einzahlung" },
+            { id: uid(), date: isoDate(new Date()), account: "Akontozahlung", text: "Akontozahlung per Lastschrift", detail: "Wird in 1–2 Werktagen eingezogen", amount, kind: "lastschrift" },
             ...s.transactions,
           ],
         }));

@@ -76,7 +76,7 @@ export function Sheet({
             <X className="size-5" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-6">{children}</div>
+        <div className="flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-4 sm:px-6">{children}</div>
         {footer && (
           <div className="pb-safe border-t border-border px-5 pt-3 sm:px-6 sm:pb-0">
             <div className="flex gap-2 pb-3 sm:pb-5">{footer}</div>

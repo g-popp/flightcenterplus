@@ -1,5 +1,7 @@
-import type { DemoState, License, Reservation } from "./types";
-import { addDays, daysBetween, parseISO, startOfDay } from "./format";
+import type { DemoState, Flight, License, Reservation, Transaction } from "./types";
+import { addDays, daysBetween, parseISO, startOfDay, formatTime } from "./format";
+import { ORG, PURPOSES } from "./constants";
+import { sunTimes } from "./sun";
 
 export const byId = <T extends { id: string }>(list: T[], id?: string) => list.find((x) => x.id === id);
 
@@ -9,8 +11,8 @@ export function personName(state: DemoState, id?: string, short = false) {
   return short ? `${p.firstName} ${p.lastName[0]}.` : `${p.firstName} ${p.lastName}`;
 }
 
-export function balance(state: DemoState) {
-  return Math.round(state.transactions.reduce((s, t) => s + t.amount, 0) * 100) / 100;
+export function balance(state: DemoState, account: Transaction["account"] = "Personenkonto") {
+  return Math.round(state.transactions.filter((t) => t.account === account).reduce((s, t) => s + t.amount, 0) * 100) / 100;
 }
 
 export function myReservations(state: DemoState, now = new Date()) {
@@ -29,34 +31,61 @@ export function licenseState(l: License, now = new Date()): { state: LicenseStat
   return { state: "ok", days };
 }
 
-/** Recency nach FCL.060 (90 Tage) und Verlängerungsvoraussetzungen SEP (FCL.740.A) – vereinfacht. */
-export function recency(state: DemoState, now = new Date()) {
-  const mine = state.flights.filter((f) => f.pilotId === state.meId);
-  const d90 = addDays(startOfDay(now), -90);
-  const d365 = addDays(startOfDay(now), -365);
-  const last90 = mine.filter((f) => parseISO(f.date) >= d90);
-  const last12 = mine.filter((f) => parseISO(f.date) >= d365);
-  const landings90 = last90.reduce((s, f) => s + f.landings, 0);
-  const minutes12 = last12.reduce((s, f) => s + f.minutes, 0);
-  const pic12 = last12.filter((f) => f.role === "PIC").reduce((s, f) => s + f.minutes, 0);
-  const landings12 = last12.reduce((s, f) => s + f.landings, 0);
-  const fi12 = last12.filter((f) => f.role === "Dual").reduce((s, f) => s + f.minutes, 0);
-  const total = mine.reduce((s, f) => s + f.minutes, 0);
-  const totalLandings = mine.reduce((s, f) => s + f.landings, 0);
-  return { landings90, minutes12, pic12, landings12, fi12, total, totalLandings, count: mine.length };
+export const myFlights = (state: DemoState) => state.flights.filter((f) => f.pilotId === state.meId);
+
+const sum = (fs: Flight[], k: "minutes" | "landings" | "blockMinutes") => fs.reduce((s, f) => s + f[k], 0);
+
+/** Trainingsstand wie in der Altanwendung: Starts und Flugzeit in festen Zeiträumen. */
+export function trainingMatrix(state: DemoState, now = new Date()) {
+  const fs = myFlights(state);
+  const t = startOfDay(now);
+  const periods = [
+    { label: "90 Tage", from: addDays(t, -90) },
+    { label: "6 Monate", from: addDays(t, -182) },
+    { label: "1 Jahr", from: addDays(t, -365) },
+    { label: "2 Jahre", from: addDays(t, -730) },
+  ];
+  return periods.map((p) => {
+    const sel = fs.filter((f) => parseISO(f.date) >= p.from);
+    return { label: p.label, starts: sum(sel, "landings"), minutes: sum(sel, "minutes"), flights: sel.length };
+  });
+}
+
+const isXc = (f: Flight) => f.from !== f.to || f.from !== ORG.base;
+
+/** Fortschritt gegenüber den PPL(A)-Mindestanforderungen. */
+export function pplProgress(state: DemoState) {
+  const fs = myFlights(state);
+  const dual = fs.filter((f) => f.role === "Dual");
+  const solo = fs.filter((f) => f.role === "Solo");
+  return {
+    total: sum(fs, "minutes"),
+    dual: sum(dual, "minutes"),
+    solo: sum(solo, "minutes"),
+    soloXc: sum(solo.filter(isXc), "minutes"),
+    landings: sum(fs, "landings"),
+    block: sum(fs, "blockMinutes"),
+    flights: fs.length,
+  };
 }
 
 export interface Check {
-  level: "error" | "warn";
+  level: "error" | "warn" | "ok";
   text: string;
 }
 
-/** Prüft eine Reservierung auf Konflikte, Lizenzen und Flugzeugstatus. */
+const hhmm = (iso: string) => iso.slice(11, 16);
+
+/** Prüft eine Reservierung live – Konflikte, Freigaben, Fluglehrer, Tageslicht. */
 export function checkReservation(state: DemoState, r: Omit<Reservation, "id">, ignoreId?: string): Check[] {
   const checks: Check[] = [];
   const s = parseISO(r.start);
   const e = parseISO(r.end);
-  if (!(e > s)) checks.push({ level: "error", text: "Das Ende muss nach dem Beginn liegen." });
+  if (!(e > s)) {
+    checks.push({ level: "error", text: "Das Ende muss nach dem Beginn liegen." });
+    return checks;
+  }
+  if (e < new Date()) checks.push({ level: "error", text: "Der Zeitraum liegt in der Vergangenheit." });
 
   const overlaps = state.reservations.filter(
     (x) => x.id !== ignoreId && x.aircraftId === r.aircraftId && parseISO(x.start) < e && parseISO(x.end) > s,
@@ -66,38 +95,54 @@ export function checkReservation(state: DemoState, r: Omit<Reservation, "id">, i
       level: "error",
       text:
         o.purpose === "Wartung"
-          ? `${r.aircraftId} ist in diesem Zeitraum in der Wartung.`
-          : `${r.aircraftId} ist bereits von ${personName(state, o.pilotId)} reserviert (${o.start.slice(11)}–${o.end.slice(11)}).`,
+          ? `${r.aircraftId} ist in diesem Zeitraum in der Wartung (${o.note ?? "gesperrt"}).`
+          : `${r.aircraftId} ist bereits von ${hhmm(o.start)} bis ${hhmm(o.end)} reserviert.`,
     });
   }
 
   const ac = byId(state.aircraft, r.aircraftId);
-  if (ac?.status === "grounded") checks.push({ level: "error", text: `${ac.id} ist gegroundet: ${ac.statusNote ?? "flugrelevanter Mangel"}.` });
-  if (ac?.status === "wartung" && !overlaps.some((o) => o.purpose === "Wartung"))
-    checks.push({ level: "warn", text: `${ac.id}: ${ac.statusNote ?? "derzeit in Wartung"}.` });
+  if (ac?.status === "grounded") checks.push({ level: "error", text: `${ac.id} ist gesperrt: ${ac.statusNote ?? "flugrelevanter Mangel"}.` });
 
-  if (r.purpose !== "Wartung" && r.pilotId === state.meId) {
+  const me = byId(state.people, state.meId);
+  const isStudent = me?.roles.includes("Flugschüler");
+  const purpose = PURPOSES.find((p) => p.value === r.purpose);
+
+  if (r.pilotId === state.meId && ac) {
+    if (purpose?.needsInstructor && !r.instructorId)
+      checks.push({ level: "error", text: "Bitte einen Fluglehrer auswählen." });
+    if (isStudent) {
+      if (ac.class === "MEP") checks.push({ level: "error", text: `${ac.type} ist zweimotorig – nicht Teil der PPL-Ausbildung.` });
+      if (ac.restriction) checks.push({ level: "error", text: `${ac.id}: ${ac.restriction}.` });
+      if (ac.group === "Charter") checks.push({ level: "error", text: `${ac.id} ist ein Charterflugzeug – erst mit Lizenz buchbar.` });
+      if (r.purpose === "Alleinflug" && !state.releasedAircraft.includes(ac.id))
+        checks.push({ level: "error", text: `Für ${ac.id} hast du noch keine Alleinflug-Freigabe.` });
+      if (r.purpose === "Privatflug") checks.push({ level: "error", text: "Privatflüge sind erst mit Lizenz möglich." });
+    }
     const medical = state.licenses.find((l) => l.kind === "medical");
     if (medical?.expires && parseISO(medical.expires) < e)
       checks.push({ level: "error", text: "Dein Medical ist zum Flugzeitpunkt nicht mehr gültig." });
-    if (ac?.class === "MEP" && !(r.purpose === "Schulung" && r.instructorId))
-      checks.push({ level: "error", text: "Für die DA42 ist eine MEP-Berechtigung nötig – nur als Schulung mit Fluglehrer buchbar." });
-    const rec = recency(state);
-    if (rec.landings90 < 3)
-      checks.push({ level: "warn", text: `Nur ${rec.landings90} Landungen in 90 Tagen – Passagiermitnahme erst nach 3 Starts/Landungen.` });
-    const mineOverlap = state.reservations.some(
-      (x) => x.id !== ignoreId && x.pilotId === state.meId && x.aircraftId !== r.aircraftId && parseISO(x.start) < e && parseISO(x.end) > s,
-    );
-    if (mineOverlap) checks.push({ level: "warn", text: "Du hast im selben Zeitraum bereits ein anderes Flugzeug reserviert." });
   }
 
   if (r.instructorId) {
-    const busy = state.reservations.some(
-      (x) => x.id !== ignoreId && (x.instructorId === r.instructorId || x.pilotId === r.instructorId) && parseISO(x.start) < e && parseISO(x.end) > s,
+    const busy = state.reservations.find(
+      (x) =>
+        x.id !== ignoreId &&
+        (x.instructorId === r.instructorId || x.pilotId === r.instructorId) &&
+        parseISO(x.start) < e &&
+        parseISO(x.end) > s,
     );
-    if (busy) checks.push({ level: "error", text: `${personName(state, r.instructorId)} ist in diesem Zeitraum bereits verplant.` });
+    if (busy)
+      checks.push({ level: "error", text: `${personName(state, r.instructorId)} ist von ${hhmm(busy.start)} bis ${hhmm(busy.end)} schon verplant.` });
   }
 
+  if (ac && ac.group !== "Simulator") {
+    const sun = sunTimes(s, ORG.lat, ORG.lon);
+    if (e > sun.dusk && r.purpose !== "Wartung")
+      checks.push({ level: "warn", text: `Ende nach der Abenddämmerung (${formatTime(sun.dusk)} Uhr) – VFR bei Nacht braucht eine NVFR-Berechtigung.` });
+    if (s < sun.dawn) checks.push({ level: "warn", text: `Beginn vor der Morgendämmerung (${formatTime(sun.dawn)} Uhr).` });
+  }
+
+  if (!checks.some((c) => c.level === "error")) checks.unshift({ level: "ok", text: r.instructorId ? "Flugzeug und Fluglehrer sind verfügbar." : `${r.aircraftId} ist verfügbar.` });
   return checks;
 }
 
@@ -107,4 +152,21 @@ export function serviceRemaining(hobbs: number, dueAt: number) {
 
 export function instructors(state: DemoState) {
   return state.people.filter((p) => p.roles.includes("Fluglehrer"));
+}
+
+/** Darf ich fliegen? – Ampel aus Medical, ZÜP und Flugfreigabe. */
+export function flightReadiness(state: DemoState, now = new Date()) {
+  const items = state.licenses
+    .filter((l) => ["medical", "zuep", "freigabe"].includes(l.kind))
+    .map((l) => ({ license: l, ...licenseState(l, now) }));
+  const worst = items.some((i) => i.state === "abgelaufen") ? "abgelaufen" : items.some((i) => i.state === "bald") ? "bald" : "ok";
+  return { items, worst };
+}
+
+export function trainingProgress(state: DemoState) {
+  const lessons = state.training.modules.flatMap((m) => m.lessons);
+  const done = lessons.filter((l) => l.status === "erledigt").length;
+  const current = lessons.find((l) => l.status === "aktuell");
+  const theory = state.training.theory.reduce((s, t) => s + t.progress, 0) / state.training.theory.length;
+  return { done, total: lessons.length, practice: done / lessons.length, theory, current };
 }

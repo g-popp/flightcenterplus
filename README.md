@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FlightCenterPlus – neues Frontend (Demo)
 
-## Getting Started
+Klickbarer Entwurf für ein neues, mobilfreundliches Frontend von
+[flightcenterplus.de](https://flightcenterplus.de), am Beispiel des Mitgliederbereichs der
+Motorflugschule Egelsbach aus Sicht eines Flugschülers.
 
-First, run the development server:
+> **Demo:** Alle Daten sind Beispieldaten (erfundene Personen, Demo-Preise) und werden nur im Browser
+> gespeichert (`localStorage`). Es gibt keine Verbindung zum Live-System.
+
+## Starten
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+# oder als Produktions-Build
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Auf der Startseite einfach auf **Anmelden** tippen; die Zugangsdaten sind vorausgefüllt.
+Unter *Mein Profil → Demo-Daten zurücksetzen* lässt sich der Ausgangszustand wiederherstellen.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Was die Demo zeigt
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Bereich | Highlights |
+| --- | --- |
+| **Übersicht** | Nächster Flug mit Countdown, „Jetzt beenden“ / „Flug erfassen“, Ampel „Darf ich fliegen?“ (Medical, ZÜP, Freigabe), Trainingsstand, Ausbildungsfortschritt, Konten, Termine, News |
+| **Reservierung** | Tages-Zeitleiste aller Ressourcen, auf dem Smartphone wischbar; freie Zeit antippen = buchen; Live-Prüfung (Überschneidung, Wartung, Freigabe, Fluglehrer belegt, Dämmerung) |
+| **Flugbuch** | Monatsgruppen, Summen (Flug-/Blockzeit, Landungen, Dual/Solo), Suche & Filter, CSV-Export, „Flug erfassen“ in 3 Schritten mit Kostenvorschau und automatischer UTC-Umrechnung |
+| **Flotte** | Status, Belegung, Wartungsintervall, Mängel, Detailseite pro Flugzeug, „Mangel melden“ (flugrelevant ⇒ Sperre) |
+| **Ausbildung** | PPL(A)-Lehrplan (Übungen nach EASA), Theorie-Fächer, Mindestanforderungen FCL.210.A |
+| **Finanzen** | Personenkonto & Akontozahlung mit laufendem Saldo, Abrechnungen mit Positionen |
+| **Weitere** | Termine (An-/Abmelden, ICS-Export), Personen, Instandhaltung, Dokumente, Profil mit Hell/Dunkel-Modus |
 
-## Learn More
+Die Analyse der bisherigen Oberfläche und die daraus abgeleiteten Designentscheidungen stehen in
+[`docs/ANALYSE.md`](docs/ANALYSE.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Technik
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- [Next.js 16](https://nextjs.org) (App Router, Cache Components) · React 19 · TypeScript
+- Tailwind CSS 4 mit Design-Tokens (`src/app/globals.css`), Hell- und Dunkelmodus
+- Icons: [lucide-react](https://lucide.dev), Schrift: Geist
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/
+    page.tsx              Anmeldung
+    (app)/                Mitgliederbereich mit App-Shell (Sidebar / Tab-Leiste)
+      uebersicht/  reservierung/  flugbuch/  flotte/[id]/  ausbildung/
+      finanzen/  termine/  personen/  instandhaltung/  dokumente/  profil/
+  components/             App-Shell, Formulare (Reservierung, Flug, Mangel), UI-Bausteine
+  lib/
+    seed.ts               Beispieldaten
+    store.tsx             Demo-Zustand (React Context + localStorage)
+    selectors.ts          Fachlogik: Prüfungen, Trainingsstand, Salden
+    sun.ts                Sonnenauf-/-untergang & bürgerliche Dämmerung
+```
 
-## Deploy on Vercel
+## Nächste Schritte (Vorschlag)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Feedback der Flugschule zu Navigation und Abläufen einholen.
+2. Anbindung an die bestehende Vereinsflieger/FlightCenterPlus-REST-API (Login, Reservierungen, Flugbuch).
+3. Rollen-Ansichten für Fluglehrer, Werkstatt und Verwaltung.
+4. PWA (Offline-Startkladde, Push-Erinnerungen).
