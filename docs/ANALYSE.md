@@ -67,8 +67,8 @@ Meine Ausbildung (Lehrplan „PPL(A) gem. EASA Part-FCL“, Fortschritt Praxis/T
 
 - **Mobile-first:** Bottom-Navigation (Übersicht, Reservierung, Flugbuch, Flotte, Mehr), Sidebar ab Desktop;
   Bottom-Sheets statt Popups; große Touch-Ziele.
-- **Übersicht als „Cockpit“:** Nächste Reservierung mit Countdown, Ampel „Darf ich fliegen?“
-  (Medical, ZÜP, Flugfreigabe), Tageslicht/Dämmerung, Kontostand, Ausbildungsfortschritt.
+- **Übersicht:** Nächste Reservierung, Flugbereitschaft (Medical, ZÜP, Flugfreigabe),
+  Tageslicht/Dämmerung, Kontostand, Ausbildungsfortschritt.
 - **Reservierung:** Tagesansicht pro Flugzeug mit freien Slots, Antippen = buchen; Live-Prüfung
   auf Überschneidungen, Wartung, Freigaben und Fluglehrer-Verfügbarkeit.
 - **Flug erfassen in 3 Schritten**, sinnvolle Vorbelegung aus der Reservierung, Flugart als kurze Auswahl

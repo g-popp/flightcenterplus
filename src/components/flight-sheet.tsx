@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { Check, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { Sheet } from "./ui/sheet";
 import { Button, Chip, Field, Input, Select, Textarea } from "./ui/primitives";
 import { useDemoState } from "@/lib/store";
@@ -94,33 +94,27 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
       hobbsEnd: he,
       note: note || undefined,
     });
-    toast(`Flug gespeichert · ${formatMinutes(flightMin)} h · ${formatEUR(cost.total)}`);
+    toast(`Flug gespeichert (${formatMinutes(flightMin)} h, ${formatEUR(cost.total)})`);
     onDone();
   };
 
   return (
-    <div className="pb-1">
-      <ol className="mb-5 flex items-center gap-2" aria-label="Fortschritt">
-        {STEPS.map((s, i) => (
-          <li key={s} className="flex flex-1 items-center gap-2">
-            <span
-              className={clsx(
-                "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                i < step ? "bg-ok text-white dark:text-[#06101f]" : i === step ? "bg-brand text-white dark:text-[#06101f]" : "bg-surface-2 text-muted",
-              )}
-            >
-              {i < step ? <Check className="size-3.5" /> : i + 1}
-            </span>
-            <span className={clsx("text-sm", i === step ? "font-medium" : "text-muted")}>{s}</span>
-            {i < STEPS.length - 1 && <span className="h-px flex-1 bg-border" />}
-          </li>
-        ))}
-      </ol>
+    <div>
+      <div className="mb-4">
+        <p className="text-sm text-muted">
+          Schritt {step + 1} von {STEPS.length}: <span className="font-medium text-text">{STEPS[step]}</span>
+        </p>
+        <div className="mt-1.5 flex gap-1" aria-hidden>
+          {STEPS.map((s, i) => (
+            <span key={s} className={clsx("h-1 flex-1 rounded-sm", i <= step ? "bg-brand" : "bg-surface-2 ring-1 ring-border ring-inset")} />
+          ))}
+        </div>
+      </div>
 
       {step === 0 && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0">
-            <Field label="Flugzeug">
+            <Field label="Luftfahrzeug">
               <Select
                 value={aircraftId}
                 onChange={(e) => {
@@ -139,26 +133,12 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
           </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">Wer war an Bord?</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(["Dual", "Solo"] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setRole(r)}
-                  aria-pressed={role === r}
-                  className={clsx(
-                    "rounded-xl border p-3 text-left transition-colors",
-                    role === r ? "border-brand bg-brand-soft" : "border-border hover:bg-surface-2",
-                  )}
-                >
-                  <p className="font-medium">{r === "Dual" ? "Mit Fluglehrer" : "Allein (Solo)"}</p>
-                  <p className="text-xs text-muted">{r === "Dual" ? "Doppelsteuer / Dual" : "Überwachter Alleinflug"}</p>
-                </button>
-              ))}
-            </div>
-          </div>
+          <Field label="Besatzung">
+            <Select value={role} onChange={(e) => setRole(e.target.value as FlightRole)}>
+              <option value="Dual">Mit Fluglehrer (Dual)</option>
+              <option value="Solo">Allein (Solo)</option>
+            </Select>
+          </Field>
           {role === "Dual" && (
             <Field label="Fluglehrer">
               <Select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
@@ -170,25 +150,24 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
               </Select>
             </Field>
           )}
-          <div>
-            <p className="mb-2 text-sm font-medium">Flugart</p>
-            <div className="flex flex-wrap gap-2">
-              {FLIGHT_TYPES.filter((t) => t.common).map((t) => (
-                <Chip key={t.code} active={type === t.code} onClick={() => setType(t.code)}>
-                  {t.label}
-                </Chip>
-              ))}
-            </div>
-            <Select className="mt-2" value={FLIGHT_TYPES.find((t) => t.code === type)?.common ? "" : type} onChange={(e) => e.target.value && setType(e.target.value as FlightType)} aria-label="Weitere Flugarten">
-              <option value="">Weitere Flugarten …</option>
-              {FLIGHT_TYPES.filter((t) => !t.common).map((t) => (
-                <option key={t.code} value={t.code}>
-                  {t.label} ({t.code})
-                </option>
-              ))}
+          <Field label="Flugart" hint={FLIGHT_TYPES.find((t) => t.code === type)?.hint}>
+            <Select value={type} onChange={(e) => setType(e.target.value as FlightType)}>
+              <optgroup label="Häufig">
+                {FLIGHT_TYPES.filter((t) => t.common).map((t) => (
+                  <option key={t.code} value={t.code}>
+                    {t.label} ({t.code})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Weitere">
+                {FLIGHT_TYPES.filter((t) => !t.common).map((t) => (
+                  <option key={t.code} value={t.code}>
+                    {t.label} ({t.code})
+                  </option>
+                ))}
+              </optgroup>
             </Select>
-            <p className="mt-1.5 text-xs text-muted">{FLIGHT_TYPES.find((t) => t.code === type)?.hint}</p>
-          </div>
+          </Field>
         </div>
       )}
 
@@ -212,37 +191,31 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
               </Chip>
             ))}
           </div>
-          <p className="rounded-xl bg-surface-2/70 px-3 py-2 text-xs text-muted">Zeiten in Ortszeit (LCL) – die UTC-Zeit für das Flugbuch wird automatisch berechnet.</p>
+          <p className="text-xs text-muted">Zeiten in Ortszeit (LCL). Die UTC-Zeit für das Flugbuch wird automatisch berechnet.</p>
           <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-4 [&>*]:min-w-0">
             <TimeField label="Off-Block" date={date} value={offBlock} onChange={setOffBlock} />
             <TimeField label="Start" date={date} value={takeoff} onChange={setTakeoff} />
             <TimeField label="Landung" date={date} value={landing} onChange={setLanding} />
             <TimeField label="On-Block" date={date} value={onBlock} onChange={setOnBlock} />
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-border p-3">
-            <div>
-              <p className="font-medium">Landungen</p>
-              <p className="text-xs text-muted">inkl. Touch & Go</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <button type="button" aria-label="Weniger Landungen" onClick={() => setLandings((l) => Math.max(1, l - 1))} className="flex size-10 items-center justify-center rounded-full border border-border hover:bg-surface-2">
-                <Minus className="size-4" />
-              </button>
-              <span className="tnum w-6 text-center text-lg font-semibold">{landings}</span>
-              <button type="button" aria-label="Mehr Landungen" onClick={() => setLandings((l) => l + 1)} className="flex size-10 items-center justify-center rounded-full border border-border hover:bg-surface-2">
-                <Plus className="size-4" />
-              </button>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-brand-soft py-2.5">
-              <p className="text-xs text-brand">Flugzeit</p>
-              <p className="tnum text-lg font-semibold text-brand">{formatMinutes(flightMin)}</p>
-            </div>
-            <div className="rounded-xl bg-surface-2 py-2.5">
-              <p className="text-xs text-muted">Blockzeit</p>
-              <p className="tnum text-lg font-semibold">{formatMinutes(blockMin)}</p>
-            </div>
+          <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0">
+            <Field label="Landungen">
+              <div className="flex">
+                <button type="button" aria-label="Weniger Landungen" onClick={() => setLandings((l) => Math.max(1, l - 1))} className="flex h-10 w-9 shrink-0 items-center justify-center rounded-l-md border border-r-0 border-border bg-surface-2 text-muted hover:text-text">
+                  <Minus className="size-4" />
+                </button>
+                <Input inputMode="numeric" value={landings} onChange={(e) => setLandings(Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1))} className="tnum min-w-0 rounded-none px-1 text-center" aria-label="Anzahl Landungen" />
+                <button type="button" aria-label="Mehr Landungen" onClick={() => setLandings((l) => l + 1)} className="flex h-10 w-9 shrink-0 items-center justify-center rounded-r-md border border-l-0 border-border bg-surface-2 text-muted hover:text-text">
+                  <Plus className="size-4" />
+                </button>
+              </div>
+            </Field>
+            <Field label="Flugzeit">
+              <p className="tnum flex h-10 items-center rounded-md border border-border bg-surface-2 px-3 font-medium">{formatMinutes(flightMin)}</p>
+            </Field>
+            <Field label="Blockzeit">
+              <p className="tnum flex h-10 items-center rounded-md border border-border bg-surface-2 px-3 font-medium">{formatMinutes(blockMin)}</p>
+            </Field>
           </div>
           {blockMin < flightMin && <p className="text-sm text-danger">Die Blockzeit kann nicht kürzer als die Flugzeit sein.</p>}
         </div>
@@ -261,7 +234,7 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
           <Field label="Bemerkung">
             <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="z. B. Übung, Besonderheiten" />
           </Field>
-          <div className="rounded-2xl border border-border">
+          <div className="rounded-md border border-border">
             <p className="border-b border-border px-4 py-2.5 text-sm font-medium">Voraussichtliche Kosten</p>
             <dl className="space-y-1.5 px-4 py-3 text-sm">
               <div className="flex justify-between">
@@ -290,16 +263,16 @@ function FlightForm({ reservation, onDone }: { reservation?: Reservation; onDone
         </div>
       )}
 
-      <div className="pb-safe sticky bottom-0 -mx-5 mt-5 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-3 sm:-mx-6 sm:px-6">
-        <Button variant="secondary" size="lg" className="flex-1" onClick={() => (step === 0 ? onDone() : setStep(step - 1))}>
+      <div className="sticky -bottom-4 -mx-5 mt-5 -mb-4 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:justify-end sm:px-6">
+        <Button variant="secondary" size="lg" className="flex-1 sm:flex-none" onClick={() => (step === 0 ? onDone() : setStep(step - 1))}>
           {step === 0 ? "Abbrechen" : "Zurück"}
         </Button>
         {step < 2 ? (
-          <Button size="lg" className="flex-[2]" disabled={!stepValid[step]} onClick={() => setStep(step + 1)}>
+          <Button size="lg" className="flex-[2] sm:flex-none sm:px-6" disabled={!stepValid[step]} onClick={() => setStep(step + 1)}>
             Weiter
           </Button>
         ) : (
-          <Button size="lg" className="flex-[2]" disabled={!stepValid[2]} onClick={save}>
+          <Button size="lg" className="flex-[2] sm:flex-none sm:px-6" disabled={!stepValid[2]} onClick={save}>
             Flug speichern
           </Button>
         )}

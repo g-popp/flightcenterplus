@@ -21,7 +21,7 @@ import { costBreakdown } from "./pricing";
 
 export { ORG };
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 8;
 
 function rng(seed: number) {
   return () => {
@@ -81,14 +81,14 @@ const history: Row[] = [
   [-98, "D-EMFE", "EDFE", 51, 7, "Dual", "S", "Ü 13 Platzrunden, Notverfahren", "p2"],
   [-86, "D-EMFE", "EDFE", 46, 6, "Dual", "S", "Ü 13 Platzrunden, Seitenwind", "p10"],
   [-79, "D-EMFE", "EDFE", 34, 4, "Dual", "S", "Vorbereitung Alleinflug", "p2"],
-  [-79, "D-EMFE", "EDFE", 21, 3, "Solo", "S", "Ü 14 Erster Alleinflug 🎉"],
+  [-79, "D-EMFE", "EDFE", 21, 3, "Solo", "S", "Ü 14 Erster Alleinflug"],
   [-72, "D-EMFE", "EDFE", 68, 7, "Dual", "S", "Ü 15 Fortgeschrittene Kurven", "p2"],
   [-62, "D-EMFE", "EDFE", 57, 1, "Dual", "S", "Ü 16 Notlandeübungen", "p2"],
   [-57, "D-EMFE", "EDFE", 42, 5, "Solo", "S", "Platzrunden allein"],
-  [-50, "D-EMFE", "EDFZ", 29, 1, "Dual", "S", "Ü 18a Navigation – Hinflug", "p2"],
-  [-50, "D-EMFE", "EDFE", 21, 1, "Dual", "S", "Ü 18a Navigation – Rückflug", "p2"],
-  [-40, "D-EMFE", "EDFU", 36, 1, "Dual", "S", "Ü 18a Navigation – Hinflug", "p2"],
-  [-40, "D-EMFE", "EDFE", 20, 1, "Dual", "S", "Ü 18a Navigation – Rückflug", "p2"],
+  [-50, "D-EMFE", "EDFZ", 29, 1, "Dual", "S", "Ü 18a Navigation, Hinflug", "p2"],
+  [-50, "D-EMFE", "EDFE", 21, 1, "Dual", "S", "Ü 18a Navigation, Rückflug", "p2"],
+  [-40, "D-EMFE", "EDFU", 36, 1, "Dual", "S", "Ü 18a Navigation, Hinflug", "p2"],
+  [-40, "D-EMFE", "EDFE", 20, 1, "Dual", "S", "Ü 18a Navigation, Rückflug", "p2"],
   [-32, "D-EMFE", "EDFB", 66, 1, "Dual", "S", "Ü 18b Orientierungsverlust, Ausweichen", "p2"],
   [-32, "D-EMFE", "EDFE", 40, 1, "Dual", "S", "Rückflug", "p2"],
   [-20, "D-EMFE", "EDFE", 110, 6, "Dual", "S", "Ü 17 Sicherheitslandung, Platzrunden", "p2"],
@@ -154,7 +154,7 @@ function buildReservations(today: Date): Reservation[] {
   const d = (n: number) => addDays(t, n);
   const mine: Reservation[] = [
     { id: "r-me1", aircraftId: "D-ERPE", pilotId: "p1", instructorId: "p2", start: at(d(0), 13), end: at(d(0), 15, 45), purpose: "Schulung", kind: "Reservierung", plannedMinutes: 90, note: "Ü 18c Funknavigation" },
-    { id: "r-me2", aircraftId: "D-ERPE", pilotId: "p1", instructorId: "p2", start: at(d(1), 14, 30), end: at(d(1), 17), purpose: "Schulung", kind: "Reservierung", plannedMinutes: 90, note: "Überlandflug EDFE – EDFB – EDFU" },
+    { id: "r-me2", aircraftId: "D-ERPE", pilotId: "p1", instructorId: "p2", start: at(d(1), 14, 30), end: at(d(1), 17), purpose: "Schulung", kind: "Reservierung", plannedMinutes: 90, note: "Überlandflug EDFE, EDFB, EDFU" },
     { id: "r-me3", aircraftId: "D-ERPE", pilotId: "p1", start: at(d(2), 14), end: at(d(2), 17), purpose: "Alleinflug", kind: "Reservierung", plannedMinutes: 60, note: "Platzrunden allein" },
     { id: "r-me4", aircraftId: "D-EIFR", pilotId: "p1", instructorId: "p3", start: at(d(6), 18), end: at(d(6), 20), purpose: "Simulator", kind: "Anfrage", plannedMinutes: 90, note: "Ü 19 Grundlagen Instrumentenflug" },
   ];
@@ -235,7 +235,7 @@ function buildFinance(today: Date, flights: Flight[], aircraft: Aircraft[]) {
     directDebit: true,
     status: "bezahlt",
     lines: [
-      { text: "Ausbildungsgebühr PPL(A) – Theorie & Lehrmaterial", amount: 1200 },
+      { text: "Ausbildungsgebühr PPL(A), Theorie und Lehrmaterial", amount: 1200 },
       { text: "Aufnahmegebühr", amount: 250 },
     ],
   };
@@ -243,9 +243,9 @@ function buildFinance(today: Date, flights: Flight[], aircraft: Aircraft[]) {
   tx.push(
     { id: `b${bn++}`, date: fee.date, account: "Personenkonto", text: "Gebührenabrechnung", detail: "Ausbildungsgebühr PPL(A)", invoiceNo: fee.no, amount: -1200, kind: "gebuehr" },
     { id: `b${bn++}`, date: fee.date, account: "Personenkonto", text: "Gebührenabrechnung", detail: "Aufnahmegebühr", invoiceNo: fee.no, amount: -250, kind: "gebuehr" },
-    { id: `b${bn++}`, date: isoDate(addDays(start, 2)), account: "Personenkonto", text: `Lastschrift RE ${fee.no} – 1. Teil`, amount: 650, kind: "lastschrift" },
-    { id: `b${bn++}`, date: isoDate(addDays(start, 30)), account: "Personenkonto", text: `Lastschrift RE ${fee.no} – 2. Teil`, amount: 400, kind: "lastschrift" },
-    { id: `b${bn++}`, date: isoDate(addDays(start, 60)), account: "Personenkonto", text: `Lastschrift RE ${fee.no} – 3. Teil`, amount: 400, kind: "lastschrift" },
+    { id: `b${bn++}`, date: isoDate(addDays(start, 2)), account: "Personenkonto", text: `Lastschrift RE ${fee.no}, 1. Teil`, amount: 650, kind: "lastschrift" },
+    { id: `b${bn++}`, date: isoDate(addDays(start, 30)), account: "Personenkonto", text: `Lastschrift RE ${fee.no}, 2. Teil`, amount: 400, kind: "lastschrift" },
+    { id: `b${bn++}`, date: isoDate(addDays(start, 60)), account: "Personenkonto", text: `Lastschrift RE ${fee.no}, 3. Teil`, amount: 400, kind: "lastschrift" },
   );
 
   // Flugabrechnungen je Flugtag
@@ -286,7 +286,7 @@ function buildEvents(today: Date): CalendarEvent[] {
   const d = (n: number) => addDays(t, n);
   return [
     { id: "e1", title: "Theorie: Navigation", start: at(d(1), 18, 30), end: at(d(1), 21), location: "Schulungsraum 1", category: "Theorie", participants: 9, capacity: 14, joined: true, description: "Koppelnavigation, Windrechnung, Kursberechnung mit dem Navigationsrechner." },
-    { id: "e2", title: "Sicherheitsbriefing Winterbetrieb", start: at(d(3), 19), end: at(d(3), 20, 30), location: "Clubheim", category: "Briefing", participants: 23, capacity: 40, joined: false, description: "Vereisung, Vorwärmen, kurze Tage – Pflichttermin für alle Charterpiloten und Alleinflieger." },
+    { id: "e2", title: "Sicherheitsbriefing Winterbetrieb", start: at(d(3), 19), end: at(d(3), 20, 30), location: "Clubheim", category: "Briefing", participants: 23, capacity: 40, joined: false, description: "Vereisung, Vorwärmen, kurze Tage. Pflichttermin für alle Charterpiloten und Alleinflieger." },
     { id: "e3", title: "Theorie: Meteorologie", start: at(d(8), 18, 30), end: at(d(8), 21), location: "Schulungsraum 1", category: "Theorie", participants: 11, capacity: 14, joined: true },
     { id: "e4", title: "Funk-Workshop BZF", start: at(d(10), 10), end: at(d(10), 15), location: "Schulungsraum 2", category: "Seminar", participants: 6, capacity: 10, joined: false, description: "Sprechfunkübungen mit Simulation, Vorbereitung auf die BZF-Prüfung." },
     { id: "e5", title: "Weihnachtsfeier der Flugschule", start: at(d(17), 18), end: at(d(17), 23), location: "Hangar 2", category: "Veranstaltung", participants: 47, joined: true, description: "Mit Jahresrückblick und Ehrung der Freiflieger 2026." },
@@ -301,7 +301,7 @@ function buildLicenses(today: Date): License[] {
     { id: "l2", name: "Medical Klasse 2 / LAPL", detail: "Flugmedizinisches Tauglichkeitszeugnis", issued: isoDate(addDays(t, -200)), expires: isoDate(addDays(t, 684)), kind: "medical" },
     { id: "l3", name: "ZÜP", detail: "Zuverlässigkeitsüberprüfung nach § 7 LuftSiG", issued: isoDate(addDays(t, -190)), expires: isoDate(addDays(t, 1740)), kind: "zuep" },
     { id: "l4", name: "Flugfreigabe Alleinflug", detail: "Freigegeben für Aquila A211, Cessna C152, Cessna F172N", issued: isoDate(addDays(t, -79)), expires: null, kind: "freigabe" },
-    { id: "l5", name: "BZF I", detail: "Flugfunkzeugnis – Prüfung ausstehend", expires: null, kind: "funk" },
+    { id: "l5", name: "BZF I", detail: "Flugfunkzeugnis, Prüfung ausstehend", expires: null, kind: "funk" },
   ];
 }
 

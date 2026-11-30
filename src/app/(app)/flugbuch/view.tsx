@@ -1,14 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, PenLine, Search } from "lucide-react";
+import clsx from "clsx";
 import { useDemoState } from "@/lib/store";
-import { Badge, Button, Card, Chip, EmptyState, Input, PageHeader, Stat } from "@/components/ui/primitives";
+import { Button, Card, Chip, DataRow, EmptyState, Input, PageHeader, Stat } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
-import { AircraftChip } from "@/components/domain";
 import { FlightSheet } from "@/components/flight-sheet";
 import { byId, personName } from "@/lib/selectors";
-import { formatDate, formatDateShort, formatEUR, formatMinutes, formatMonth, formatWeekdayShort, parseISO } from "@/lib/format";
+import { formatDate, formatEUR, formatMinutes, formatMonth, parseISO } from "@/lib/format";
 import { airfieldName, flightTypeLabel } from "@/lib/constants";
 import { costBreakdown } from "@/lib/pricing";
 import type { Flight } from "@/lib/types";
@@ -57,49 +56,55 @@ function FlightDetail({ f, onClose }: { f: Flight | null; onClose: () => void })
   const c = costBreakdown(f, ac);
   const rows: [string, string][] = [
     ["Datum", formatDate(parseISO(f.date))],
-    ["Luftfahrzeug", `${f.aircraftId} · ${ac?.type ?? ""}`],
-    ["Strecke", `${f.from} ${airfieldName(f.from)} → ${f.to} ${airfieldName(f.to)}`],
-    ["Off-Block / On-Block", `${f.offBlock} – ${f.onBlock} LCL (${toUtc(f.date, f.offBlock)}–${toUtc(f.date, f.onBlock)} UTC)`],
-    ["Start / Landung", `${f.takeoff} – ${f.landing} LCL (${toUtc(f.date, f.takeoff)}–${toUtc(f.date, f.landing)} UTC)`],
-    ["Flugzeit / Blockzeit", `${formatMinutes(f.minutes)} / ${formatMinutes(f.blockMinutes)}`],
+    ["Luftfahrzeug", `${f.aircraftId} ${ac?.type ?? ""}`],
+    ["Startort", `${airfieldName(f.from)} ${f.from}`],
+    ["Landeort", `${airfieldName(f.to)} ${f.to}`],
+    ["Off-Block / On-Block", `${f.offBlock} / ${f.onBlock} LCL (${toUtc(f.date, f.offBlock)} / ${toUtc(f.date, f.onBlock)} UTC)`],
+    ["Start / Landung", `${f.takeoff} / ${f.landing} LCL (${toUtc(f.date, f.takeoff)} / ${toUtc(f.date, f.landing)} UTC)`],
+    ["Flugzeit", formatMinutes(f.minutes)],
+    ["Blockzeit", formatMinutes(f.blockMinutes)],
     ["Landungen", String(f.landings)],
     ["Flugart", `${flightTypeLabel(f.type)} (${f.type})`],
-    ["Besatzung", f.role === "Solo" ? "Allein" : `Mit ${personName(state, f.instructorId)}`],
-    ["Zähler", `${f.hobbsStart.toFixed(1)} → ${f.hobbsEnd.toFixed(1)} (${c.hobbs.toFixed(1)} h)`],
+    ["Begleiter / FI", f.role === "Solo" ? "ohne (Alleinflug)" : personName(state, f.instructorId)],
+    ["Zählerstand", `${f.hobbsStart.toFixed(1)} bis ${f.hobbsEnd.toFixed(1)} (${c.hobbs.toFixed(1)} h)`],
+    ...(f.note ? ([["Bemerkung", f.note]] as [string, string][]) : []),
   ];
   return (
-    <Sheet open onClose={onClose} title={f.from === f.to ? `Platzrunden ${f.from}` : `${f.from} → ${f.to}`} description={f.note}>
-      <dl className="divide-y divide-border rounded-2xl border border-border text-sm">
+    <Sheet open onClose={onClose} title={`Flug vom ${formatDate(parseISO(f.date))}`}>
+      <dl className="-mx-5 -mt-4 divide-y divide-border border-b border-border sm:-mx-6">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
-            <dt className="shrink-0 text-muted">{k}</dt>
-            <dd className="tnum text-right font-medium">{v}</dd>
-          </div>
+          <DataRow key={k} label={k}>
+            {v}
+          </DataRow>
         ))}
       </dl>
-      <div className="mt-4 rounded-2xl bg-surface-2/70 p-4 text-sm">
+      <h3 className="mt-4 mb-1 text-sm font-semibold">Kosten</h3>
+      <dl className="tnum space-y-1 text-sm">
         <div className="flex justify-between">
-          <span className="text-muted">Flugzeug</span>
-          <span className="tnum">{formatEUR(c.aircraft)}</span>
+          <dt className="text-muted">Luftfahrzeug</dt>
+          <dd>{formatEUR(c.aircraft)}</dd>
         </div>
         {c.instructor > 0 && (
-          <div className="mt-1 flex justify-between">
-            <span className="text-muted">Fluglehrer</span>
-            <span className="tnum">{formatEUR(c.instructor)}</span>
+          <div className="flex justify-between">
+            <dt className="text-muted">Fluglehrer</dt>
+            <dd>{formatEUR(c.instructor)}</dd>
           </div>
         )}
-        <div className="mt-1 flex justify-between">
-          <span className="text-muted">Landeentgelt</span>
-          <span className="tnum">{formatEUR(c.landings)}</span>
+        <div className="flex justify-between">
+          <dt className="text-muted">Landeentgelt</dt>
+          <dd>{formatEUR(c.landings)}</dd>
         </div>
-        <div className="mt-2 flex justify-between border-t border-border pt-2 font-semibold">
-          <span>Gesamt</span>
-          <span className="tnum">{formatEUR(c.total)}</span>
+        <div className="flex justify-between border-t border-border pt-1.5 font-semibold">
+          <dt>Gesamt</dt>
+          <dd>{formatEUR(c.total)}</dd>
         </div>
-      </div>
+      </dl>
     </Sheet>
   );
 }
+
+const th = "px-4 py-2 text-left text-xs font-medium text-muted whitespace-nowrap";
+const td = "px-4 py-2.5 text-sm";
 
 export function FlightlogView() {
   const { state } = useDemoState();
@@ -145,37 +150,32 @@ export function FlightlogView() {
     <div>
       <PageHeader
         title="Mein Flugbuch"
-        subtitle={`${flights.length} Flüge`}
         actions={
           <>
             <Button variant="secondary" onClick={() => exportCsv(flights, (id) => (id ? personName(state, id) : ""))}>
-              <Download className="size-4" /> <span className="hidden sm:inline">Export</span>
+              CSV-Export
             </Button>
-            <Button onClick={() => setCreate(true)}>
-              <PenLine className="size-4" /> Flug erfassen
-            </Button>
+            <Button onClick={() => setCreate(true)}>Flug erfassen</Button>
           </>
         }
       />
 
-      <Card className="mb-4 grid grid-cols-3 gap-x-3 gap-y-4 p-4 sm:grid-cols-5 sm:p-5">
+      <Card className="mb-4 grid grid-cols-3 gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-6">
+        <Stat label="Flüge" value={flights.length} />
+        <Stat label="Landungen" value={totals.landings} />
         <Stat label="Flugzeit" value={formatMinutes(totals.minutes)} />
         <Stat label="Blockzeit" value={formatMinutes(totals.block)} />
-        <Stat label="Landungen" value={totals.landings} />
-        <Stat label="Mit FI" value={formatMinutes(totals.dual)} />
+        <Stat label="Dual" value={formatMinutes(totals.dual)} />
         <Stat label="Allein" value={formatMinutes(totals.solo)} />
       </Card>
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Flugplatz, Kennzeichen …" className="h-10 pl-9" aria-label="Flugbuch durchsuchen" />
-        </div>
-        <div className="flex gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Suchen (Flugplatz, Kennzeichen)" className="h-8 min-w-0 flex-1 text-sm sm:max-w-64" aria-label="Flugbuch durchsuchen" />
+        <div className="flex gap-1.5">
           {(
             [
               ["alle", "Alle"],
-              ["Dual", "Mit FI"],
+              ["Dual", "Mit Fluglehrer"],
               ["Solo", "Allein"],
             ] as [RoleFilter, string][]
           ).map(([v, l]) => (
@@ -188,85 +188,59 @@ export function FlightlogView() {
 
       {groups.length === 0 ? (
         <Card>
-          <EmptyState icon={<Search className="size-6" />} title="Keine Flüge gefunden" text="Passe die Suche oder den Filter an." />
+          <EmptyState title="Keine Flüge gefunden" text="Suche oder Filter anpassen." />
         </Card>
       ) : (
-        <div className="space-y-5">
-          {groups.map((g) => (
-            <section key={g.key}>
-              <div className="mb-2 flex items-baseline justify-between px-1">
-                <h2 className="text-sm font-semibold">{g.label}</h2>
-                <span className="tnum text-xs text-muted">
-                  {g.flights.length} Flüge · {formatMinutes(g.flights.reduce((s, f) => s + f.minutes, 0))} h
-                </span>
-              </div>
-              <Card className="overflow-hidden">
-                {/* Desktop: Tabellenkopf */}
-                <div className="hidden grid-cols-[90px_1fr_1.4fr_90px_90px_70px_110px] gap-3 border-b border-border bg-surface-2/50 px-5 py-2 text-xs font-medium text-muted md:grid">
-                  <span>Datum</span>
-                  <span>Flugzeug</span>
-                  <span>Strecke</span>
-                  <span>Zeiten (LCL)</span>
-                  <span className="text-right">Flugzeit</span>
-                  <span className="text-right">Ldg.</span>
-                  <span className="text-right">Kosten</span>
-                </div>
-                <ul className="divide-y divide-border">
-                  {g.flights.map((f) => {
-                    const ac = byId(state.aircraft, f.aircraftId)!;
-                    const d = parseISO(f.date);
-                    return (
-                      <li key={f.id}>
-                        <button type="button" onClick={() => setDetail(f)} className="w-full text-left hover:bg-surface-2/60">
-                          {/* Mobil */}
-                          <div className="flex items-center gap-3 px-4 py-3 md:hidden">
-                            <div className="w-10 shrink-0 text-center">
-                              <p className="text-[11px] text-muted uppercase">{formatWeekdayShort(d)}</p>
-                              <p className="text-lg leading-tight font-semibold">{d.getDate()}.</p>
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-medium">{f.from === f.to ? `Platzrunden ${f.from}` : `${f.from} → ${f.to}`}</p>
-                              <p className="truncate text-sm text-muted">
-                                {[f.aircraftId, `${f.landings} Ldg.`, f.note].filter(Boolean).join(" · ")}
-                              </p>
-                            </div>
-                            <div className="text-right">
-                              <p className="tnum font-semibold">{formatMinutes(f.minutes)}</p>
-                              <Badge tone={f.role === "Solo" ? "info" : "neutral"} className="mt-0.5">
-                                {f.role === "Solo" ? "Allein" : "Dual"}
-                              </Badge>
-                            </div>
-                          </div>
-                          {/* Desktop */}
-                          <div className="hidden grid-cols-[90px_1fr_1.4fr_90px_90px_70px_110px] items-center gap-3 px-5 py-3 text-sm md:grid">
-                            <span className="tnum">{formatDateShort(d)}</span>
-                            <span className="flex min-w-0 items-center gap-2.5">
-                              <AircraftChip ac={ac} className="size-8 rounded-lg" />
-                              <span className="min-w-0">
-                                <span className="block font-medium">{f.aircraftId}</span>
-                                <span className="block truncate text-xs text-muted">{f.role === "Solo" ? "Allein" : personName(state, f.instructorId)}</span>
-                              </span>
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block font-medium">{f.from === f.to ? `Platzrunden ${f.from}` : `${f.from} → ${f.to}`}</span>
-                              <span className="block truncate text-xs text-muted">{f.note}</span>
-                            </span>
-                            <span className="tnum text-muted">
-                              {f.takeoff}–{f.landing}
-                            </span>
-                            <span className="tnum text-right font-semibold">{formatMinutes(f.minutes)}</span>
-                            <span className="tnum text-right">{f.landings}</span>
-                            <span className="tnum text-right text-muted">{formatEUR(f.cost)}</span>
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Card>
-            </section>
-          ))}
-        </div>
+        <Card className="overflow-hidden">
+          <table className="w-full">
+            <thead className="hidden border-b border-border bg-surface-2 md:table-header-group">
+              <tr>
+                <th className={th}>Datum</th>
+                <th className={th}>LFZ</th>
+                <th className={th}>Begleiter / FI</th>
+                <th className={th}>Start</th>
+                <th className={th}>Landung</th>
+                <th className={th}>Strecke</th>
+                <th className={clsx(th, "text-right")}>Ldg.</th>
+                <th className={th}>Flugart</th>
+                <th className={clsx(th, "text-right")}>Flugzeit</th>
+              </tr>
+            </thead>
+            {groups.map((g) => (
+              <tbody key={g.key} className="divide-y divide-border border-b border-border last:border-b-0">
+                <tr className="bg-surface-2/60">
+                  <td colSpan={9} className="px-4 py-1.5 text-xs text-muted">
+                    <span className="font-medium text-text">{g.label}</span>
+                    <span className="tnum pl-2">
+                      {g.flights.length} Flüge, {formatMinutes(g.flights.reduce((s, f) => s + f.minutes, 0))} h
+                    </span>
+                  </td>
+                </tr>
+                {g.flights.map((f) => {
+                  const route = f.from === f.to ? `${f.from} (Platzrunden)` : `${f.from} – ${f.to}`;
+                  return (
+                    <tr key={f.id} onClick={() => setDetail(f)} className="cursor-pointer hover:bg-surface-2">
+                      <td className={clsx(td, "tnum whitespace-nowrap text-muted md:text-text")}>{formatDate(parseISO(f.date)).slice(0, 6)}</td>
+                      <td className={clsx(td, "hidden whitespace-nowrap md:table-cell")}>{f.aircraftId}</td>
+                      <td className={clsx(td, "hidden md:table-cell")}>{f.role === "Solo" ? <span className="text-muted">Alleinflug</span> : personName(state, f.instructorId)}</td>
+                      <td className={clsx(td, "tnum hidden md:table-cell")}>{f.takeoff}</td>
+                      <td className={clsx(td, "tnum hidden md:table-cell")}>{f.landing}</td>
+                      <td className={clsx(td, "w-full md:w-auto")}>
+                        {route}
+                        <span className="block text-xs text-muted md:hidden">
+                          {f.aircraftId} · {f.landings} Ldg. · {f.role === "Solo" ? "Allein" : "Dual"}
+                        </span>
+                      </td>
+                      <td className={clsx(td, "tnum hidden text-right md:table-cell")}>{f.landings}</td>
+                      <td className={clsx(td, "hidden whitespace-nowrap md:table-cell")}>{flightTypeLabel(f.type)}</td>
+                      <td className={clsx(td, "tnum text-right font-medium")}>{formatMinutes(f.minutes)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        </Card>
       )}
 
       <FlightDetail f={detail} onClose={() => setDetail(null)} />

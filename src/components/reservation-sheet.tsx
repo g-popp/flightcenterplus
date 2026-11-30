@@ -105,25 +105,24 @@ function ReservationForm({ draft, edit, onDone }: { draft?: ReservationDraft; ed
       toast("Reservierung aktualisiert");
     } else {
       addReservation(res);
-      toast(`${res.aircraftId} reserviert · ${formatDateLong(parseISO(res.start))}, ${from}–${to}`);
+      toast(`${res.aircraftId} reserviert: ${formatDateLong(parseISO(res.start))}, ${from}–${to} Uhr`);
     }
     onDone();
   };
 
   return (
-    <div className="space-y-5 pb-1">
-      <div>
-        <p className="mb-2 text-sm font-medium">Was hast du vor?</p>
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0">
+    <div className="space-y-4">
+      <Field label="Art der Reservierung">
+        <Select value={purpose} onChange={(e) => setPurpose(e.target.value as ReservationPurpose)}>
           {PURPOSES.map((p) => (
-            <Chip key={p.value} active={purpose === p.value} onClick={() => setPurpose(p.value)}>
-              {p.value === "Schulung" ? "Schulung" : p.value === "Privatflug" ? "Privat / Charter" : p.value}
-            </Chip>
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
           ))}
-        </div>
-      </div>
+        </Select>
+      </Field>
 
-      <Field label={isSim ? "Simulator" : "Flugzeug"}>
+      <Field label={isSim ? "Simulator" : "Luftfahrzeug"}>
         <Select value={effectiveAircraft} onChange={(e) => setAircraftId(e.target.value)}>
           {candidates.released.length > 0 && (
             <optgroup label={isSim ? "Simulatoren" : "Mit Alleinflug-Freigabe"}>
@@ -160,10 +159,10 @@ function ReservationForm({ draft, edit, onDone }: { draft?: ReservationDraft; ed
           <Input type="time" step={900} value={to} onChange={(e) => setTo(e.target.value)} className="min-w-0" />
         </Field>
       </div>
-      <div className="-mt-2 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted">Dauer:</span>
+      <div className="-mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs text-muted">Dauer</span>
         {DURATIONS.map((d) => (
-          <Chip key={d} active={duration === d} className="h-7 px-2.5 text-xs" onClick={() => setTo(minutesToTime(timeToMinutes(from) + d))}>
+          <Chip key={d} active={duration === d} className="h-7 px-2 text-xs" onClick={() => setTo(minutesToTime(timeToMinutes(from) + d))}>
             {d % 60 ? `${Math.floor(d / 60)},5 h` : `${d / 60} h`}
           </Chip>
         ))}
@@ -175,38 +174,33 @@ function ReservationForm({ draft, edit, onDone }: { draft?: ReservationDraft; ed
             {instructors(state).map((p) => (
               <option key={p.id} value={p.id}>
                 {personName(state, p.id)}
-                {p.id === state.training.instructorId ? " (dein Fluglehrer)" : ""}
+                {p.id === state.training.instructorId ? " (Ausbildungsleiter)" : ""}
               </option>
             ))}
           </Select>
         </Field>
       )}
 
-      <ul className="space-y-1.5" aria-live="polite">
-        {checks.map((c, i) => (
-          <li
-            key={i}
-            className={clsx(
-              "flex items-start gap-2 rounded-xl px-3 py-2 text-sm",
-              c.level === "error" && "bg-danger-soft text-danger",
-              c.level === "warn" && "bg-warn-soft text-warn",
-              c.level === "ok" && "bg-ok-soft text-ok",
-            )}
-          >
-            {c.level === "error" ? (
-              <CircleAlert className="mt-px size-4 shrink-0" />
-            ) : c.level === "warn" ? (
-              <TriangleAlert className="mt-px size-4 shrink-0" />
-            ) : (
-              <CircleCheck className="mt-px size-4 shrink-0" />
-            )}
-            {c.text}
-          </li>
-        ))}
-      </ul>
+      <div aria-live="polite">
+        <p className="mb-1 text-sm font-medium">Prüfung</p>
+        <ul className="divide-y divide-border rounded-md border border-border text-sm">
+          {checks.map((c, i) => (
+            <li key={i} className={clsx("flex items-start gap-2 px-3 py-2", c.level === "error" && "text-danger", c.level === "warn" && "text-warn")}>
+              {c.level === "error" ? (
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              ) : c.level === "warn" ? (
+                <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+              ) : (
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" />
+              )}
+              {c.text}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div>
-        <button type="button" onClick={() => setMore((m) => !m)} className="flex items-center gap-1 text-sm font-medium text-brand" aria-expanded={more}>
+        <button type="button" onClick={() => setMore((m) => !m)} className="flex items-center gap-1 text-sm font-medium text-link" aria-expanded={more}>
           <ChevronDown className={clsx("size-4 transition-transform", more && "rotate-180")} />
           Weitere Angaben (optional)
         </button>
@@ -227,11 +221,11 @@ function ReservationForm({ draft, edit, onDone }: { draft?: ReservationDraft; ed
         )}
       </div>
 
-      <div className="pb-safe sticky bottom-0 -mx-5 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-3 sm:-mx-6 sm:px-6">
-        <Button variant="secondary" size="lg" className="flex-1" onClick={onDone}>
+      <div className="sticky -bottom-4 -mx-5 -mb-4 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:justify-end sm:px-6">
+        <Button variant="secondary" size="lg" className="flex-1 sm:flex-none" onClick={onDone}>
           Abbrechen
         </Button>
-        <Button size="lg" className="flex-[2]" disabled={hasError} onClick={save}>
+        <Button size="lg" className="flex-[2] sm:flex-none sm:px-6" disabled={hasError} onClick={save}>
           {edit ? "Speichern" : "Reservieren"}
         </Button>
       </div>

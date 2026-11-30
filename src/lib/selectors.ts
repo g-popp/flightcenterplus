@@ -111,16 +111,16 @@ export function checkReservation(state: DemoState, r: Omit<Reservation, "id">, i
     if (purpose?.needsInstructor && !r.instructorId)
       checks.push({ level: "error", text: "Bitte einen Fluglehrer auswählen." });
     if (isStudent) {
-      if (ac.class === "MEP") checks.push({ level: "error", text: `${ac.type} ist zweimotorig – nicht Teil der PPL-Ausbildung.` });
+      if (ac.class === "MEP") checks.push({ level: "error", text: `${ac.type} ist zweimotorig und nicht Teil der PPL-Ausbildung.` });
       if (ac.restriction) checks.push({ level: "error", text: `${ac.id}: ${ac.restriction}.` });
-      if (ac.group === "Charter") checks.push({ level: "error", text: `${ac.id} ist ein Charterflugzeug – erst mit Lizenz buchbar.` });
+      if (ac.group === "Charter") checks.push({ level: "error", text: `${ac.id} ist ein Charterflugzeug und erst mit Lizenz buchbar.` });
       if (r.purpose === "Alleinflug" && !state.releasedAircraft.includes(ac.id))
-        checks.push({ level: "error", text: `Für ${ac.id} hast du noch keine Alleinflug-Freigabe.` });
+        checks.push({ level: "error", text: `Für ${ac.id} liegt keine Alleinflug-Freigabe vor.` });
       if (r.purpose === "Privatflug") checks.push({ level: "error", text: "Privatflüge sind erst mit Lizenz möglich." });
     }
     const medical = state.licenses.find((l) => l.kind === "medical");
     if (medical?.expires && parseISO(medical.expires) < e)
-      checks.push({ level: "error", text: "Dein Medical ist zum Flugzeitpunkt nicht mehr gültig." });
+      checks.push({ level: "error", text: "Das Medical ist zum Flugzeitpunkt nicht mehr gültig." });
   }
 
   if (r.instructorId) {
@@ -138,7 +138,7 @@ export function checkReservation(state: DemoState, r: Omit<Reservation, "id">, i
   if (ac && ac.group !== "Simulator") {
     const sun = sunTimes(s, ORG.lat, ORG.lon);
     if (e > sun.dusk && r.purpose !== "Wartung")
-      checks.push({ level: "warn", text: `Ende nach der Abenddämmerung (${formatTime(sun.dusk)} Uhr) – VFR bei Nacht braucht eine NVFR-Berechtigung.` });
+      checks.push({ level: "warn", text: `Ende nach der Abenddämmerung (${formatTime(sun.dusk)} Uhr). Für VFR bei Nacht ist eine NVFR-Berechtigung nötig.` });
     if (s < sun.dawn) checks.push({ level: "warn", text: `Beginn vor der Morgendämmerung (${formatTime(sun.dawn)} Uhr).` });
   }
 
@@ -154,7 +154,7 @@ export function instructors(state: DemoState) {
   return state.people.filter((p) => p.roles.includes("Fluglehrer"));
 }
 
-/** Darf ich fliegen? – Ampel aus Medical, ZÜP und Flugfreigabe. */
+/** Flugbereitschaft: Status von Medical, ZÜP und Flugfreigabe. */
 export function flightReadiness(state: DemoState, now = new Date()) {
   const items = state.licenses
     .filter((l) => ["medical", "zuep", "freigabe"].includes(l.kind))

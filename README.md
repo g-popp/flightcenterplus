@@ -31,13 +31,13 @@ Unter *Mein Profil → Demo-Daten zurücksetzen* lässt sich der Ausgangszustand
 
 | Bereich | Highlights |
 | --- | --- |
-| **Übersicht** | Nächster Flug mit Countdown, „Jetzt beenden“ / „Flug erfassen“, Ampel „Darf ich fliegen?“ (Medical, ZÜP, Freigabe), Trainingsstand, Ausbildungsfortschritt, Konten, Termine, News |
+| **Übersicht** | Nächste Reservierung mit „Jetzt beenden“ / „Flug erfassen“, Flugbereitschaft (Medical, ZÜP, Freigabe), Trainingsstand, Ausbildungsfortschritt, Konten, Termine, News |
 | **Reservierung** | Tages-Zeitleiste aller Ressourcen, auf dem Smartphone wischbar; freie Zeit antippen = buchen; Live-Prüfung (Überschneidung, Wartung, Freigabe, Fluglehrer belegt, Dämmerung) |
 | **Flugbuch** | Monatsgruppen, Summen (Flug-/Blockzeit, Landungen, Dual/Solo), Suche & Filter, CSV-Export, „Flug erfassen“ in 3 Schritten mit Kostenvorschau und automatischer UTC-Umrechnung |
 | **Flotte** | Status, Belegung, Wartungsintervall, Mängel, Detailseite pro Flugzeug, „Mangel melden“ (flugrelevant ⇒ Sperre) |
 | **Ausbildung** | PPL(A)-Lehrplan (Übungen nach EASA), Theorie-Fächer, Mindestanforderungen FCL.210.A |
 | **Finanzen** | Personenkonto & Akontozahlung mit laufendem Saldo, Abrechnungen mit Positionen |
-| **Weitere** | Termine (An-/Abmelden, ICS-Export), Personen, Instandhaltung, Dokumente, Profil mit Hell/Dunkel-Modus |
+| **Weitere** | Termine (An-/Abmelden, ICS-Export), Personen, Instandhaltung, Dokumente, Profil |
 
 Die Analyse der bisherigen Oberfläche und die daraus abgeleiteten Designentscheidungen stehen in
 [`docs/ANALYSE.md`](docs/ANALYSE.md).
@@ -45,8 +45,13 @@ Die Analyse der bisherigen Oberfläche und die daraus abgeleiteten Designentsche
 ## Technik
 
 - [Next.js 16](https://nextjs.org) (App Router, Cache Components) · React 19 · TypeScript
-- Tailwind CSS 4 mit Design-Tokens (`src/app/globals.css`), Hell- und Dunkelmodus
-- Icons: [lucide-react](https://lucide.dev), Schrift: Geist
+- Tailwind CSS 4 mit Design-Tokens (`src/app/globals.css`); helles Schema als Standard, dunkel im Profil wählbar
+- Icons: [lucide-react](https://lucide.dev) (sparsam), Schrift: IBM Plex Sans (lokal eingebunden)
+
+### Gestaltung
+
+Bewusst sachlich wie eine Fachanwendung: Marineblau des bisherigen Auftritts, neutrale Grautöne, kleine
+Radien, Panels mit Kopfzeile, echte Tabellen. Keine Farbverläufe, Emojis oder dekorativen Effekte.
 
 ```
 src/

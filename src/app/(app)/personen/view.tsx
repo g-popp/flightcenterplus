@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Phone, Search } from "lucide-react";
+import clsx from "clsx";
 import { useDemoState } from "@/lib/store";
-import { Avatar, Badge, Card, Chip, Input, PageHeader } from "@/components/ui/primitives";
+import { Card, Chip, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import type { PersonRole } from "@/lib/types";
 
 const ROLES: (PersonRole | "Alle")[] = ["Alle", "Fluglehrer", "Flugschüler", "Pilot", "Werkstatt", "Verwaltung"];
+
+const th = "px-4 py-2 text-left text-xs font-medium text-muted whitespace-nowrap";
+const td = "px-4 py-2.5 text-sm";
 
 export function PeopleView() {
   const { state } = useDemoState();
@@ -19,13 +22,10 @@ export function PeopleView() {
 
   return (
     <div>
-      <PageHeader title="Personen" subtitle={`${state.people.length} Mitglieder und Mitarbeitende`} />
-      <div className="mb-4 space-y-3">
-        <div className="relative sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name oder E-Mail suchen" className="pl-9" aria-label="Personen suchen" />
-        </div>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <PageHeader title="Personen" subtitle={`${state.people.length} Personen`} />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name oder E-Mail suchen" className="h-8 min-w-0 flex-1 text-sm sm:max-w-64" aria-label="Personen suchen" />
+        <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {ROLES.map((r) => (
             <Chip key={r} active={role === r} onClick={() => setRole(r)}>
               {r}
@@ -33,39 +33,48 @@ export function PeopleView() {
           ))}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {people.map((p) => (
-          <Card key={p.id} className="p-4">
-            <div className="flex items-center gap-3">
-              <Avatar first={p.firstName} last={p.lastName} hue={p.hue} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">
-                  {p.firstName} {p.lastName}
-                  {p.id === state.meId && <span className="font-normal text-muted"> (du)</span>}
-                </p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {p.roles.map((r) => (
-                    <Badge key={r} tone={r === "Fluglehrer" ? "brand" : r === "Flugschüler" ? "info" : "neutral"}>
-                      {r}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-            {p.licenseNote && (
-              <p className={`mt-3 rounded-lg px-2.5 py-1.5 text-xs ${p.licenseStatus === "abgelaufen" ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"}`}>{p.licenseNote}</p>
-            )}
-            <div className="mt-3 flex gap-2">
-              <a href={`tel:${p.phone}`} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-2">
-                <Phone className="size-4" /> Anrufen
-              </a>
-              <a href={`mailto:${p.email}`} className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-medium hover:bg-surface-2">
-                <Mail className="size-4" /> E-Mail
-              </a>
-            </div>
-          </Card>
-        ))}
-      </div>
+      <Card className="overflow-hidden">
+        {people.length === 0 ? (
+          <EmptyState title="Keine Personen gefunden" />
+        ) : (
+          <table className="w-full">
+            <thead className="hidden border-b border-border bg-surface-2 sm:table-header-group">
+              <tr>
+                <th className={th}>Name</th>
+                <th className={th}>Funktion</th>
+                <th className={th}>Telefon</th>
+                <th className={th}>E-Mail</th>
+                <th className={th}>Hinweis</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {people.map((p) => (
+                <tr key={p.id}>
+                  <td className={clsx(td, "w-full sm:w-auto sm:whitespace-nowrap")}>
+                    <span className="font-medium">
+                      {p.lastName}, {p.firstName}
+                    </span>
+                    <span className="block text-xs text-muted sm:hidden">{p.roles.join(", ")}</span>
+                    {p.licenseNote && <span className={clsx("block text-xs sm:hidden", p.licenseStatus === "abgelaufen" ? "text-danger" : "text-warn")}>{p.licenseNote}</span>}
+                  </td>
+                  <td className={clsx(td, "hidden sm:table-cell")}>{p.roles.join(", ")}</td>
+                  <td className={clsx(td, "tnum whitespace-nowrap")}>
+                    <a href={`tel:${p.phone}`} className="text-link hover:underline">
+                      {p.phone}
+                    </a>
+                  </td>
+                  <td className={clsx(td, "hidden lg:table-cell")}>
+                    <a href={`mailto:${p.email}`} className="text-link hover:underline">
+                      {p.email}
+                    </a>
+                  </td>
+                  <td className={clsx(td, "hidden sm:table-cell", p.licenseStatus === "abgelaufen" ? "text-danger" : "text-warn")}>{p.licenseNote}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
     </div>
   );
 }

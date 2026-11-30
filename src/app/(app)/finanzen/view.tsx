@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { ArrowDownLeft, ArrowUpRight, Download, FileText, Plus } from "lucide-react";
 import { useDemoState } from "@/lib/store";
-import { Badge, Button, Card, Chip, Field, Input, PageHeader, Segmented } from "@/components/ui/primitives";
+import { Button, Card, Chip, Field, Input, PageHeader, Segmented, Stat } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { balance } from "@/lib/selectors";
-import { formatDate, formatDateShort, formatEUR, formatSignedEUR, parseISO } from "@/lib/format";
+import { formatDate, formatEUR, formatSignedEUR, parseISO } from "@/lib/format";
 import type { Invoice, Transaction } from "@/lib/types";
 
 function InvoiceDetail({ inv, onClose }: { inv: Invoice | null; onClose: () => void }) {
@@ -16,14 +15,14 @@ function InvoiceDetail({ inv, onClose }: { inv: Invoice | null; onClose: () => v
   if (!inv) return null;
   return (
     <Sheet open onClose={onClose} title={`${inv.title} ${inv.no}`} description={`vom ${formatDate(parseISO(inv.date))}`}>
-      <ul className="divide-y divide-border rounded-2xl border border-border text-sm">
+      <ul className="-mx-5 -mt-4 divide-y divide-border border-b border-border text-sm sm:-mx-6">
         {inv.lines.map((l, i) => (
-          <li key={i} className="flex justify-between gap-4 px-4 py-2.5">
+          <li key={i} className="flex justify-between gap-4 px-5 py-2 sm:px-6">
             <span className="text-muted">{l.text}</span>
             <span className="tnum shrink-0">{formatEUR(l.amount)}</span>
           </li>
         ))}
-        <li className="flex justify-between px-4 py-3 font-semibold">
+        <li className="flex justify-between px-5 py-2.5 font-semibold sm:px-6">
           <span>Gesamt</span>
           <span className="tnum">{formatEUR(inv.amount)}</span>
         </li>
@@ -31,8 +30,8 @@ function InvoiceDetail({ inv, onClose }: { inv: Invoice | null; onClose: () => v
       <p className="mt-3 text-sm text-muted">
         {inv.status === "bezahlt" ? "Per SEPA-Lastschrift beglichen." : "Wird in den nächsten Tagen per SEPA-Lastschrift eingezogen."}
       </p>
-      <Button variant="secondary" className="mt-4 w-full" onClick={() => toast("PDF-Download in der Demo nicht verfügbar", "error")}>
-        <Download className="size-4" /> Als PDF herunterladen
+      <Button variant="secondary" className="mt-4" onClick={() => toast("PDF-Download ist in der Demo nicht verfügbar.", "error")}>
+        PDF herunterladen
       </Button>
     </Sheet>
   );
@@ -43,7 +42,7 @@ function TopUpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast();
   const [amount, setAmount] = useState("500");
   return (
-    <Sheet open={open} onClose={onClose} title="Akontozahlung" description="Vorauszahlung z. B. für den Prüfungsflug">
+    <Sheet open={open} onClose={onClose} title="Akontozahlung" description="Vorauszahlung, zum Beispiel für den Prüfungsflug">
       <div className="space-y-4 pb-2">
         <div className="flex flex-wrap gap-2">
           {["250", "500", "1000"].map((a) => (
@@ -55,10 +54,9 @@ function TopUpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Betrag in EUR">
           <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} />
         </Field>
-        <p className="rounded-xl bg-surface-2/70 px-3 py-2 text-sm text-muted">Der Betrag wird per SEPA-Lastschrift von deinem hinterlegten Konto eingezogen.</p>
+        <p className="text-sm text-muted">Der Betrag wird per SEPA-Lastschrift vom hinterlegten Konto eingezogen.</p>
         <Button
           size="lg"
-          className="w-full"
           disabled={!Number(amount)}
           onClick={() => {
             topUp(Number(amount));
@@ -72,6 +70,9 @@ function TopUpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     </Sheet>
   );
 }
+
+const th = "px-4 py-2 text-left text-xs font-medium text-muted whitespace-nowrap";
+const td = "px-4 py-2.5 text-sm";
 
 export function FinanceView() {
   const { state } = useDemoState();
@@ -98,33 +99,21 @@ export function FinanceView() {
     <div>
       <PageHeader
         title="Finanzen"
-        subtitle="Konten, Abrechnungen und Lastschriften"
         actions={
           <Button variant="secondary" onClick={() => setTopUp(true)}>
-            <Plus className="size-4" /> Akontozahlung
+            Akontozahlung leisten
           </Button>
         }
       />
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <Card className="bg-gradient-to-br from-[#163a68] to-[#1f4f8b] p-5 text-white dark:from-[#16304f] dark:to-[#1d3f68]">
-          <p className="text-sm text-white/70">Personenkonto</p>
-          <p className="tnum mt-1 text-3xl font-semibold tracking-tight">{formatEUR(bal)}</p>
-          <p className="mt-2 text-sm text-white/70">{open.length ? `${formatEUR(open.reduce((s, i) => s + i.amount, 0))} werden per Lastschrift eingezogen` : "Alles beglichen"}</p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-sm text-muted">Akontozahlung</p>
-          <p className="tnum mt-1 text-3xl font-semibold tracking-tight">{formatEUR(akonto)}</p>
-          <p className="mt-2 text-sm text-muted">Guthaben für spätere Abrechnungen</p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-sm text-muted">Abgerechnet {year}</p>
-          <p className="tnum mt-1 text-3xl font-semibold tracking-tight">{formatEUR(spent)}</p>
-          <p className="mt-2 text-sm text-muted">{state.invoices.length} Rechnungen</p>
-        </Card>
-      </div>
+      <Card className="mb-4 grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3 md:grid-cols-4">
+        <Stat label="Personenkonto" value={<span className={clsx(bal < 0 && "text-danger")}>{formatEUR(bal)}</span>} />
+        <Stat label="Akontozahlung" value={formatEUR(akonto)} />
+        <Stat label="Offene Lastschriften" value={formatEUR(open.reduce((s, i) => s + i.amount, 0))} sub={open.length ? `${open.length} Abrechnung${open.length > 1 ? "en" : ""}` : "keine"} />
+        <Stat label={`Abgerechnet ${year}`} value={formatEUR(spent)} sub={`${state.invoices.length} Abrechnungen`} />
+      </Card>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Segmented
           label="Bereich"
           value={tab}
@@ -135,7 +124,7 @@ export function FinanceView() {
           ]}
         />
         {tab === "konto" && (
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             {(["Personenkonto", "Akontozahlung"] as const).map((a) => (
               <Chip key={a} active={account === a} onClick={() => setAccount(a)}>
                 {a}
@@ -147,51 +136,59 @@ export function FinanceView() {
 
       {tab === "konto" ? (
         <Card className="overflow-hidden">
-          <ul className="divide-y divide-border">
-            {tx.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <span className={clsx("flex size-9 shrink-0 items-center justify-center rounded-full", t.amount < 0 ? "bg-surface-2 text-muted" : "bg-ok-soft text-ok")}>
-                  {t.amount < 0 ? <ArrowUpRight className="size-4" /> : <ArrowDownLeft className="size-4" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{t.text}</p>
-                  <p className="truncate text-sm text-muted">
-                    {formatDateShort(parseISO(t.date))}
-                    {t.invoiceNo ? ` · RE ${t.invoiceNo}` : ""}
-                    {t.detail ? ` · ${t.detail}` : ""}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className={clsx("tnum font-semibold", t.amount > 0 && "text-ok")}>{formatSignedEUR(t.amount)}</p>
-                  <p className="tnum text-xs text-muted">Saldo {formatEUR(running.get(t.id) ?? 0)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <table className="w-full">
+            <thead className="border-b border-border bg-surface-2">
+              <tr>
+                <th className={th}>Datum</th>
+                <th className={th}>Buchung</th>
+                <th className={clsx(th, "hidden sm:table-cell")}>Abrechnung</th>
+                <th className={clsx(th, "text-right")}>Wert</th>
+                <th className={clsx(th, "hidden text-right sm:table-cell")}>Saldo</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {tx.map((t) => (
+                <tr key={t.id}>
+                  <td className={clsx(td, "tnum whitespace-nowrap text-muted")}>{formatDate(parseISO(t.date)).slice(0, 6)}<span className="hidden sm:inline">{t.date.slice(0, 4)}</span></td>
+                  <td className={clsx(td, "w-full")}>
+                    {t.text}
+                    {t.detail && <span className="block text-xs text-muted">{t.detail}</span>}
+                  </td>
+                  <td className={clsx(td, "tnum hidden whitespace-nowrap text-muted sm:table-cell")}>{t.invoiceNo}</td>
+                  <td className={clsx(td, "tnum text-right whitespace-nowrap", t.amount > 0 && "text-ok")}>{formatSignedEUR(t.amount)}</td>
+                  <td className={clsx(td, "tnum hidden text-right whitespace-nowrap sm:table-cell")}>{formatEUR(running.get(t.id) ?? 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <ul className="divide-y divide-border">
-            {state.invoices.map((i) => (
-              <li key={i.id}>
-                <button type="button" onClick={() => setInv(i)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2/60 sm:px-5">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
-                    <FileText className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{i.title}</p>
-                    <p className="text-sm text-muted">
-                      Nr. {i.no} · {formatDate(parseISO(i.date))}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="tnum font-semibold">{formatEUR(i.amount)}</p>
-                    <Badge tone={i.status === "bezahlt" ? "ok" : "warn"}>{i.status === "bezahlt" ? "Bezahlt" : "Lastschrift folgt"}</Badge>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <table className="w-full">
+            <thead className="border-b border-border bg-surface-2">
+              <tr>
+                <th className={clsx(th, "hidden sm:table-cell")}>Nr.</th>
+                <th className={th}>Datum</th>
+                <th className={th}>Titel</th>
+                <th className={clsx(th, "hidden sm:table-cell")}>Status</th>
+                <th className={clsx(th, "text-right")}>Betrag</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {state.invoices.map((i) => (
+                <tr key={i.id} onClick={() => setInv(i)} className="cursor-pointer hover:bg-surface-2">
+                  <td className={clsx(td, "tnum hidden whitespace-nowrap text-link sm:table-cell")}>{i.no}</td>
+                  <td className={clsx(td, "tnum whitespace-nowrap text-muted")}>{formatDate(parseISO(i.date))}</td>
+                  <td className={clsx(td, "w-full")}>
+                    {i.title}
+                    <span className="block text-xs text-muted sm:hidden">{i.status === "bezahlt" ? "Bezahlt" : "Lastschrift folgt"}</span>
+                  </td>
+                  <td className={clsx(td, "hidden whitespace-nowrap sm:table-cell", i.status === "bezahlt" ? "text-muted" : "text-warn")}>{i.status === "bezahlt" ? "Bezahlt" : "Lastschrift folgt"}</td>
+                  <td className={clsx(td, "tnum text-right whitespace-nowrap font-medium")}>{formatEUR(i.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
       )}
 

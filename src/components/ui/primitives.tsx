@@ -3,14 +3,10 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className={clsx("rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(15,27,45,0.04)]", className)}
-      {...props}
-    />
-  );
+  return <div className={clsx("rounded-md border border-border bg-surface", className)} {...props} />;
 }
 
+/** Kopfzeile eines Panels: Titel links, optionale Aktion rechts, darunter eine Linie. */
 export function CardHeader({
   title,
   action,
@@ -23,12 +19,12 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={clsx("flex items-start justify-between gap-3 px-4 pt-4 sm:px-5", className)}>
+    <div className={clsx("flex items-center justify-between gap-3 border-b border-border px-4 py-2.5", className)}>
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0 text-sm">{action}</div>}
     </div>
   );
 }
@@ -48,22 +44,21 @@ export function Badge({
   tone = "neutral",
   className,
   children,
-  dot,
 }: {
   tone?: Tone;
   className?: string;
   children: ReactNode;
+  /** @deprecated wird nicht mehr dargestellt */
   dot?: boolean;
 }) {
   return (
     <span
       className={clsx(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-px text-xs font-medium whitespace-nowrap",
         toneClasses[tone],
         className,
       )}
     >
-      {dot && <span className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
   );
@@ -73,21 +68,21 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-strong dark:text-[#06101f] shadow-sm",
-  secondary: "bg-surface border border-border hover:bg-surface-2 text-text",
-  ghost: "hover:bg-surface-2 text-text",
-  danger: "bg-danger-soft text-danger hover:brightness-95",
+  primary: "bg-brand text-white hover:bg-brand-strong dark:text-[#12161b]",
+  secondary: "border border-border bg-surface text-text hover:bg-surface-2",
+  ghost: "text-link hover:bg-surface-2",
+  danger: "border border-danger/40 bg-surface text-danger hover:bg-danger-soft",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-5 text-base gap-2 rounded-xl",
+  sm: "h-8 px-3 text-sm gap-1.5",
+  md: "h-9 px-3.5 text-sm gap-2",
+  lg: "h-11 px-4 text-[15px] gap-2",
 };
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string) {
   return clsx(
-    "inline-flex items-center justify-center font-medium transition-colors select-none disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+    "inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link",
     variantClasses[variant],
     sizeClasses[size],
     className,
@@ -119,7 +114,7 @@ export function IconButton({ className, label, ...props }: ComponentProps<"butto
       aria-label={label}
       title={label}
       className={clsx(
-        "inline-flex size-10 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-brand",
+        "inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-link",
         className,
       )}
       {...props}
@@ -127,30 +122,25 @@ export function IconButton({ className, label, ...props }: ComponentProps<"butto
   );
 }
 
+/** Neutrale Initialen-Marke. */
 export function Avatar({
   first,
   last,
-  hue,
-  size = 36,
+  size = 32,
   className,
 }: {
   first: string;
   last: string;
-  hue: number;
+  /** @deprecated Avatare sind einheitlich neutral */
+  hue?: number;
   size?: number;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
-      className={clsx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold", className)}
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.38,
-        background: `hsl(${hue} 70% 92%)`,
-        color: `hsl(${hue} 55% 32%)`,
-      }}
+      className={clsx("inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-medium text-muted ring-1 ring-border", className)}
+      style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36) }}
     >
       {first[0]}
       {last[0]}
@@ -175,7 +165,7 @@ export function Progress({
     ok: "bg-ok",
     warn: "bg-warn",
     danger: "bg-danger",
-    info: "bg-info",
+    info: "bg-link",
   };
   const v = Math.max(0, Math.min(1, value));
   return (
@@ -185,9 +175,9 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
-      className={clsx("h-2 overflow-hidden rounded-full bg-surface-2", className)}
+      className={clsx("h-1.5 overflow-hidden rounded-sm bg-surface-2 ring-1 ring-border/60 ring-inset", className)}
     >
-      <div className={clsx("h-full rounded-full transition-[width] duration-500", bar[tone])} style={{ width: `${v * 100}%` }} />
+      <div className={clsx("h-full", bar[tone])} style={{ width: `${v * 100}%` }} />
     </div>
   );
 }
@@ -202,10 +192,10 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="text-xl font-semibold sm:text-[22px]">{title}</h1>
+        {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
@@ -226,7 +216,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx("inline-flex rounded-xl bg-surface-2 p-1", className)}>
+    <div role="radiogroup" aria-label={label} className={clsx("inline-flex rounded-md border border-border bg-surface p-0.5", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -235,8 +225,8 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
-            "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors",
-            value === o.value ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text",
+            "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[4px] px-3 text-sm font-medium whitespace-nowrap transition-colors",
+            value === o.value ? "bg-brand text-white dark:text-[#12161b]" : "text-muted hover:text-text",
           )}
         >
           {o.label}
@@ -246,18 +236,15 @@ export function Segmented<T extends string>({
   );
 }
 
-export function Chip({
-  active,
-  className,
-  ...props
-}: ComponentProps<"button"> & { active?: boolean }) {
+/** Filter-Schalter. */
+export function Chip({ active, className, ...props }: ComponentProps<"button"> & { active?: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={clsx(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors",
-        active ? "border-brand bg-brand text-white dark:text-[#06101f]" : "border-border bg-surface text-muted hover:text-text",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap transition-colors",
+        active ? "border-brand bg-brand-soft font-medium text-brand" : "border-border bg-surface text-muted hover:text-text",
         className,
       )}
       {...props}
@@ -268,7 +255,7 @@ export function Chip({
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={clsx("block", className)}>
-      <span className="mb-1.5 block text-sm font-medium">{label}</span>
+      <span className="mb-1 block text-sm font-medium">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
@@ -276,24 +263,33 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export const inputClass =
-  "block h-11 w-full rounded-xl border border-border bg-surface px-3 text-[15px] text-text placeholder:text-muted/70 transition-colors focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/15";
+  "block h-10 w-full rounded-md border border-border bg-surface px-3 text-[15px] text-text placeholder:text-muted/70 transition-colors focus:border-link focus:outline-none focus:ring-2 focus:ring-link/20";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={clsx(inputClass, className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={clsx(inputClass, "appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-9", className)} style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }} {...props} />;
+  return (
+    <select
+      className={clsx(inputClass, "appearance-none bg-[length:14px] bg-[right_10px_center] bg-no-repeat pr-8", className)}
+      style={{
+        backgroundImage:
+          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6673' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+      }}
+      {...props}
+    />
+  );
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={clsx(inputClass, "h-auto min-h-20 py-2.5", className)} {...props} />;
+  return <textarea className={clsx(inputClass, "h-auto min-h-20 py-2", className)} {...props} />;
 }
 
-export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text?: string; action?: ReactNode }) {
+export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
-      <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-surface-2 text-muted">{icon}</div>
+      {icon && <div className="mb-2 text-muted">{icon}</div>}
       <p className="font-medium">{title}</p>
       {text && <p className="mt-1 max-w-sm text-sm text-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -304,9 +300,21 @@ export function EmptyState({ icon, title, text, action }: { icon: ReactNode; tit
 export function Stat({ label, value, sub, className }: { label: string; value: ReactNode; sub?: ReactNode; className?: string }) {
   return (
     <div className={clsx("min-w-0", className)}>
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">{label}</p>
-      <p className="tnum mt-1 text-xl font-semibold tracking-tight">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
+      <p className="text-xs text-muted">{label}</p>
+      <p className="tnum mt-0.5 text-lg font-semibold">{value}</p>
+      {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   );
 }
+
+/** Zeile „Bezeichnung – Wert“ für Detailansichten. */
+export function DataRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-4 py-2 text-sm">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="tnum min-w-0 text-right">{children}</dd>
+    </div>
+  );
+}
+
+export const linkClass = "font-medium text-link hover:underline";

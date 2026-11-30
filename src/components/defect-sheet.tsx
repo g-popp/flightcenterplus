@@ -32,12 +32,12 @@ function DefectForm({ aircraftId, onDone }: { aircraftId?: string; onDone: () =>
 
   const save = () => {
     reportDefect({ aircraftId: ac, title, description: description || undefined, severity, reportedBy: state.meId });
-    toast(severity === "flugrelevant" ? `${ac} wurde gesperrt – Werkstatt informiert` : "Mangel gemeldet – danke!");
+    toast(severity === "flugrelevant" ? `${ac} wurde gesperrt. Die Werkstatt wurde informiert.` : "Mangel gemeldet. Die Werkstatt wurde informiert.");
     onDone();
   };
 
   return (
-    <div className="space-y-4 pb-1">
+    <div className="space-y-4">
       <Field label="Flugzeug">
         <Select value={ac} onChange={(e) => setAc(e.target.value)}>
           {state.aircraft
@@ -62,8 +62,8 @@ function DefectForm({ aircraftId, onDone }: { aircraftId?: string; onDone: () =>
             <label
               key={s.value}
               className={clsx(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3",
-                severity === s.value ? (s.value === "flugrelevant" ? "border-danger bg-danger-soft" : "border-brand bg-brand-soft") : "border-border",
+                "flex cursor-pointer items-start gap-3 rounded-md border p-3",
+                severity === s.value ? (s.value === "flugrelevant" ? "border-danger" : "border-brand") : "border-border",
               )}
             >
               <input type="radio" name="sev" className="mt-1 accent-[var(--brand)]" checked={severity === s.value} onChange={() => setSeverity(s.value)} />
@@ -75,11 +75,11 @@ function DefectForm({ aircraftId, onDone }: { aircraftId?: string; onDone: () =>
           ))}
         </div>
       </div>
-      <div className="pb-safe sticky bottom-0 -mx-5 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-3 sm:-mx-6 sm:px-6">
-        <Button variant="secondary" size="lg" className="flex-1" onClick={onDone}>
+      <div className="sticky -bottom-4 -mx-5 -mb-4 flex gap-2 border-t border-border bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:justify-end sm:px-6">
+        <Button variant="secondary" size="lg" className="flex-1 sm:flex-none" onClick={onDone}>
           Abbrechen
         </Button>
-        <Button size="lg" className="flex-[2]" disabled={title.trim().length < 3} onClick={save} variant={severity === "flugrelevant" ? "danger" : "primary"}>
+        <Button size="lg" className="flex-[2] sm:flex-none sm:px-6" disabled={title.trim().length < 3} onClick={save} variant={severity === "flugrelevant" ? "danger" : "primary"}>
           Mangel melden
         </Button>
       </div>

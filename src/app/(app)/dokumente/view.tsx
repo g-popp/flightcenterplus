@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Folder, Search } from "lucide-react";
 import { useDemoState } from "@/lib/store";
 import { Badge, Card, Chip, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
@@ -20,15 +19,12 @@ export function DocumentsView() {
 
   return (
     <div>
-      <PageHeader title="Dokumente" subtitle="Handbücher, Checklisten und Infos der Flugschule" />
-      <div className="mb-4 space-y-3">
-        <div className="relative sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Dokument suchen" className="pl-9" aria-label="Dokumente durchsuchen" />
-        </div>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <PageHeader title="Dokumente" />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Dokument suchen" className="h-8 min-w-0 flex-1 text-sm sm:max-w-64" aria-label="Dokumente durchsuchen" />
+        <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <Chip active={folder === "alle"} onClick={() => setFolder("alle")}>
-            Alle
+            Alle Ordner
           </Chip>
           {FOLDERS.map((f) => (
             <Chip key={f} active={folder === f} onClick={() => setFolder(f)}>
@@ -39,43 +35,37 @@ export function DocumentsView() {
       </div>
       {grouped.length === 0 ? (
         <Card>
-          <EmptyState icon={<Search className="size-6" />} title="Nichts gefunden" />
+          <EmptyState title="Keine Dokumente gefunden" />
         </Card>
       ) : (
-        <div className="space-y-5">
+        <Card className="overflow-hidden">
           {grouped.map(({ f, items }) => (
-            <section key={f}>
-              <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
-                <Folder className="size-4 text-muted" /> {f}
-              </h2>
-              <Card className="overflow-hidden">
-                <ul className="divide-y divide-border">
-                  {items.map((d) => (
-                    <li key={d.id}>
-                      <button
-                        type="button"
-                        onClick={() => toast("Download in der Demo nicht verfügbar", "error")}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2/60 sm:px-5"
-                      >
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger">
-                          <FileText className="size-4" />
+            <section key={f} className="border-b border-border last:border-b-0">
+              <h2 className="border-b border-border bg-surface-2 px-4 py-1.5 text-xs font-medium">{f}</h2>
+              <ul className="divide-y divide-border">
+                {items.map((d) => (
+                  <li key={d.id}>
+                    <button
+                      type="button"
+                      onClick={() => toast("Der Download ist in der Demo nicht verfügbar.", "error")}
+                      className="flex w-full items-baseline gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="text-link">{d.title}</span> {d.isNew && <Badge tone="info">Neu</Badge>}
+                        <span className="tnum block text-xs text-muted sm:hidden">
+                          {formatDate(parseISO(d.updated))}, PDF, {d.size}
                         </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{d.title}</p>
-                          <p className="text-xs text-muted">
-                            PDF · {d.size} · {formatDate(parseISO(d.updated))}
-                            {d.aircraftId ? ` · ${d.aircraftId}` : ""}
-                          </p>
-                        </div>
-                        {d.isNew && <Badge tone="info">Neu</Badge>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+                      </span>
+                      <span className="hidden w-16 shrink-0 text-muted sm:block">{d.aircraftId}</span>
+                      <span className="tnum hidden w-20 shrink-0 text-right text-muted sm:block">{d.size}</span>
+                      <span className="tnum hidden w-24 shrink-0 text-right text-muted sm:block">{formatDate(parseISO(d.updated))}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </section>
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

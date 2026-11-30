@@ -2,14 +2,24 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Wrench } from "lucide-react";
+import clsx from "clsx";
 import { useDemoState } from "@/lib/store";
-import { Badge, Button, Card, CardHeader, Chip, PageHeader, Progress } from "@/components/ui/primitives";
-import { AircraftChip, AircraftStatusBadge } from "@/components/domain";
+import { Badge, Button, Card, CardHeader, Chip, PageHeader } from "@/components/ui/primitives";
+import { AircraftStatusBadge } from "@/components/domain";
 import { DefectSheet } from "@/components/defect-sheet";
 import { personName, serviceRemaining } from "@/lib/selectors";
-import { formatDateShort, parseISO } from "@/lib/format";
+import { formatDate, parseISO } from "@/lib/format";
 import type { DefectStatus } from "@/lib/types";
+
+const th = "px-4 py-2 text-left text-xs font-medium text-muted whitespace-nowrap";
+const td = "px-4 py-2.5 text-sm";
+
+const STATUS: { value: DefectStatus | "alle"; label: string }[] = [
+  { value: "offen", label: "Offen" },
+  { value: "in Arbeit", label: "In Arbeit" },
+  { value: "behoben", label: "Behoben" },
+  { value: "alle", label: "Alle" },
+];
 
 export function MaintenanceView() {
   const { state } = useDemoState();
@@ -23,63 +33,71 @@ export function MaintenanceView() {
 
   return (
     <div>
-      <PageHeader
-        title="Instandhaltung"
-        subtitle="Wartungsfälligkeiten und Mängelbuch der Flotte"
-        actions={
-          <Button onClick={() => setReport(true)}>
-            <Wrench className="size-4" /> Mangel melden
-          </Button>
-        }
-      />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Nächste Wartungen" subtitle="sortiert nach Restlaufzeit" />
-          <ul className="mt-2 divide-y divide-border">
-            {planes.map(({ a, rem }) => (
-              <li key={a.id}>
-                <Link href={`/flotte/${a.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2/60 sm:px-5">
-                  <AircraftChip ac={a} className="size-10" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium">{a.id}</p>
-                      {a.status !== "verfuegbar" ? <AircraftStatusBadge ac={a} /> : <span className="tnum text-sm text-muted">{rem.toFixed(1).replace(".", ",")} h</span>}
-                    </div>
-                    <p className="mb-1.5 truncate text-xs text-muted">{a.nextService!.name}</p>
-                    <Progress value={1 - rem / a.nextService!.interval} tone={rem < 10 ? "warn" : "ok"} className="h-1.5" label={`Wartung ${a.id}`} />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <PageHeader title="Instandhaltung" actions={<Button onClick={() => setReport(true)}>Mangel melden</Button>} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="overflow-hidden">
+          <CardHeader title="Fällige Kontrollen" subtitle="nach Restlaufzeit" />
+          <table className="w-full">
+            <thead className="border-b border-border bg-surface-2">
+              <tr>
+                <th className={th}>LFZ</th>
+                <th className={th}>Kontrolle</th>
+                <th className={clsx(th, "text-right")}>Fällig in</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {planes.map(({ a, rem }) => (
+                <tr key={a.id}>
+                  <td className={clsx(td, "whitespace-nowrap")}>
+                    <Link href={`/flotte/${a.id}`} className="font-medium text-link hover:underline">
+                      {a.id}
+                    </Link>
+                  </td>
+                  <td className={clsx(td, "w-full")}>
+                    {a.nextService!.name}
+                    {a.status !== "verfuegbar" && (
+                      <span className="ml-2">
+                        <AircraftStatusBadge ac={a} />
+                      </span>
+                    )}
+                  </td>
+                  <td className={clsx(td, "tnum text-right whitespace-nowrap", rem < 10 && "font-medium text-warn")}>{rem.toFixed(1).replace(".", ",")} h</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Card>
-        <Card>
+
+        <Card className="overflow-hidden">
           <CardHeader title="Mängelbuch" />
-          <div className="flex gap-2 px-4 pt-3 sm:px-5">
-            {(["offen", "in Arbeit", "behoben", "alle"] as const).map((s) => (
-              <Chip key={s} active={status === s} onClick={() => setStatus(s)} className="h-7 text-xs capitalize">
-                {s}
+          <div className="flex gap-1.5 border-b border-border px-4 py-2">
+            {STATUS.map((s) => (
+              <Chip key={s.value} active={status === s.value} onClick={() => setStatus(s.value)} className="h-7 px-2 text-xs">
+                {s.label}
               </Chip>
             ))}
           </div>
-          <ul className="mt-2 divide-y divide-border">
+          <ul className="divide-y divide-border">
             {defects.map((d) => (
-              <li key={d.id} className="px-4 py-3 sm:px-5">
+              <li key={d.id} className="px-4 py-2.5 text-sm">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-medium">{d.title}</p>
-                    <p className="text-xs text-muted">
-                      {d.aircraftId} · {formatDateShort(parseISO(d.date))} · {personName(state, d.reportedBy)}
-                    </p>
-                  </div>
+                  <p>
+                    <Link href={`/flotte/${d.aircraftId}`} className="font-medium text-link hover:underline">
+                      {d.aircraftId}
+                    </Link>{" "}
+                    <span className="font-medium">{d.title}</span>
+                  </p>
                   <Badge tone={d.status === "behoben" ? "ok" : d.severity === "flugrelevant" ? "danger" : d.severity === "mittel" ? "warn" : "neutral"}>
                     {d.status === "behoben" ? "Behoben" : d.severity}
                   </Badge>
                 </div>
-                {d.description && <p className="mt-1 text-sm text-muted">{d.description}</p>}
+                {d.description && <p className="mt-0.5 text-muted">{d.description}</p>}
+                <p className="tnum mt-0.5 text-xs text-muted">
+                  {formatDate(parseISO(d.date))}, gemeldet von {personName(state, d.reportedBy)}
+                </p>
               </li>
             ))}
-            {defects.length === 0 && <li className="px-5 py-6 text-sm text-muted">Keine Einträge.</li>}
+            {defects.length === 0 && <li className="px-4 py-4 text-sm text-muted">Keine Einträge.</li>}
           </ul>
         </Card>
       </div>

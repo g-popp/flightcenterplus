@@ -3,50 +3,55 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design-Tokens. Farben sind an das bisherige FlightCenterPlus-Blau angelehnt
- * (#324c69 / #486d97), aber moderner und kontrastreicher abgestimmt.
+ * Design-Tokens. Sachliche Fachanwendung: Marineblau aus dem bisherigen
+ * FlightCenterPlus (#324c69), neutrale Grautöne, kleine Radien, klare Linien.
+ * Standard ist das helle Schema; dunkel nur auf Wunsch (Profil).
  */
 :root {
-  --bg: #f4f6fa;
+  --bg: #f3f4f6;
   --surface: #ffffff;
-  --surface-2: #eef2f7;
-  --border: #e1e7ef;
-  --text: #0f1b2d;
-  --muted: #5b6b82;
-  --brand: #1f4f8b;
-  --brand-strong: #163a68;
-  --brand-soft: #e3edf9;
-  --accent: #f26b1d;
-  --ok: #15803d;
-  --ok-soft: #dcfce7;
-  --warn: #b45309;
-  --warn-soft: #fef3c7;
-  --danger: #c2261c;
-  --danger-soft: #fee2e2;
-  --info: #1d6fd1;
-  --info-soft: #dbeafe;
+  --surface-2: #f1f3f5;
+  --border: #d8dde3;
+  --text: #17202b;
+  --muted: #5b6673;
+  --brand: #1f3d63;
+  --brand-strong: #162d4a;
+  --brand-soft: #e8eef5;
+  --link: #1b5a9c;
+  --nav: #1f3d63;
+  --nav-text: #c5d2e2;
+  --ok: #1e7a3c;
+  --ok-soft: #e7f3ea;
+  --warn: #8f5600;
+  --warn-soft: #faefd8;
+  --danger: #b3261e;
+  --danger-soft: #fbeae8;
+  --info: #1b5a9c;
+  --info-soft: #e8f0f9;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0a1220;
-  --surface: #111c2e;
-  --surface-2: #17243a;
-  --border: #22324b;
-  --text: #e8eef7;
-  --muted: #93a3bb;
-  --brand: #5b9cf0;
-  --brand-strong: #8bbaf6;
-  --brand-soft: #16304f;
-  --accent: #ff8a3d;
-  --ok: #4ade80;
-  --ok-soft: #12321f;
-  --warn: #fbbf24;
-  --warn-soft: #3a2c0b;
-  --danger: #f87171;
-  --danger-soft: #3d1414;
-  --info: #60a5fa;
-  --info-soft: #132c4d;
+  --bg: #12161b;
+  --surface: #1a1f26;
+  --surface-2: #222830;
+  --border: #303843;
+  --text: #e5e8ec;
+  --muted: #98a3b0;
+  --brand: #86b2e3;
+  --brand-strong: #a9c9ec;
+  --brand-soft: #1f2d3f;
+  --link: #86b2e3;
+  --nav: #161c24;
+  --nav-text: #a9b4c1;
+  --ok: #6cc487;
+  --ok-soft: #18291e;
+  --warn: #e0b05c;
+  --warn-soft: #2e2613;
+  --danger: #ef8a82;
+  --danger-soft: #331a18;
+  --info: #86b2e3;
+  --info-soft: #1a2636;
   color-scheme: dark;
 }
 
@@ -60,7 +65,9 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
-  --color-accent: var(--accent);
+  --color-link: var(--link);
+  --color-nav: var(--nav);
+  --color-nav-text: var(--nav-text);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
@@ -69,8 +76,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plex), "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 html,
@@ -81,7 +88,6 @@ body {
 
 body {
   -webkit-tap-highlight-color: transparent;
-  font-feature-settings: "cv11", "ss01";
 }
 
 /* Tabellarische Ziffern für Zeiten, Beträge, Zählerstände */
@@ -116,30 +122,16 @@ body {
     opacity: 1;
   }
 }
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 .animate-sheet-up {
-  animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  animation: sheet-up 0.2s ease-out;
 }
 .animate-fade-in {
-  animation: fade-in 0.2s ease-out;
-}
-.animate-pop-in {
-  animation: pop-in 0.22s ease-out;
+  animation: fade-in 0.15s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-up,
-  .animate-fade-in,
-  .animate-pop-in {
+  .animate-fade-in {
     animation: none;
   }
 }

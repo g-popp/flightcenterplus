@@ -14,19 +14,14 @@ export function useNow(intervalMs = 30_000) {
   return now;
 }
 
-export type ThemePref = "system" | "light" | "dark";
-
-export function applyTheme(pref: ThemePref) {
-  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
-}
+export type ThemePref = "light" | "dark";
 
 export function useTheme() {
-  const [pref, setPref] = useState<ThemePref>("system");
+  const [pref, setPref] = useState<ThemePref>("light");
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- Einstellung liegt nur im Browser
-      setPref((localStorage.getItem("fcp-theme") as ThemePref) || "system");
+      setPref(localStorage.getItem("fcp-theme") === "dark" ? "dark" : "light");
     } catch {}
   }, []);
   const set = (p: ThemePref) => {
@@ -34,7 +29,7 @@ export function useTheme() {
     try {
       localStorage.setItem("fcp-theme", p);
     } catch {}
-    applyTheme(p);
+    document.documentElement.classList.toggle("dark", p === "dark");
   };
   return [pref, set] as const;
 }
